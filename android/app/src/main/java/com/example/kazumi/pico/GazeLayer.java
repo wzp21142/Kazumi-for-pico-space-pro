@@ -44,7 +44,7 @@ final class GazeLayer extends View {
     }
 
     private final SparseArray<Item> items = new SparseArray<>();
-    private final ArrayList<RenderNode> order = new ArrayList<>();
+    private final ArrayList<Item> order = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float density;
     private int[] shown = new int[0];
@@ -107,7 +107,7 @@ final class GazeLayer extends View {
                 record(item);
             }
             next.put(id, item);
-            order.add(item.node);
+            order.add(item);
         }
         for (int i = 0; i < items.size(); i++) {
             if (next.get(items.keyAt(i)) == null) items.valueAt(i).node.discardDisplayList();
@@ -179,6 +179,13 @@ final class GazeLayer extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (!canvas.isHardwareAccelerated()) return;
-        for (RenderNode node : order) canvas.drawRenderNode(node);
+        for (Item item : order) {
+            // When the window is stopped, as it is while the headset sleeps, the system throws away
+            // everything that was drawn, these nodes' drawings included, and afterwards asks only
+            // views to draw again. A node that stays on screen across that would be a target with
+            // nothing to show.
+            if (!item.node.hasDisplayList()) record(item);
+            canvas.drawRenderNode(item.node);
+        }
     }
 }
