@@ -34,6 +34,9 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
         this.activity = activity;
         channel = new MethodChannel(engine.getDartExecutor().getBinaryMessenger(), CHANNEL);
         channel.setMethodCallHandler(this);
+        // The audio service keeps the engine, and with it Dart, alive when the activity goes away.
+        // A new activity then meets a Dart side that set itself up long ago and has to be told.
+        channel.invokeMethod("attached", null);
     }
 
     /** To be called when the activity goes away. */

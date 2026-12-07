@@ -71,6 +71,14 @@ class GazeScanner {
       _timer ??= Timer(_pause, _update);
     });
   }
+  /// Forgets what Android was told, so that it is told everything again. For when the Android
+  /// half is new and this half is not.
+  void resend() {
+    _sent = Int32List(0);
+    _drawnSinceScan = true;
+    _timer ??= Timer(_pause, _update);
+  }
+
 
   void _update() {
     _timer = null;

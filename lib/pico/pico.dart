@@ -24,21 +24,29 @@ abstract final class Pico {
       return;
     }
     if (!_available) return;
+    channel.setMethodCallHandler(_onCall);
     GazeScanner.instance.start();
-    if (!kReleaseMode) await _takeDebugCommands();
+    // Test builds can be driven over adb. See [DebugCommands].
+    if (!kReleaseMode) await channel.invokeMethod<void>('debug.listen');
   }
 
-  /// Test builds can be driven over adb. See [DebugCommands].
-  static Future<void> _takeDebugCommands() async {
-    channel.setMethodCallHandler((call) async {
-      if (call.method != 'debug') throw MissingPluginException();
-      final command = (call.arguments as Map).cast<String, String?>();
-      try {
-        return await DebugCommands.run(command['method'] ?? '', command['arg'] ?? '');
-      } catch (error) {
-        return 'error: $error';
-      }
-    });
-    await channel.invokeMethod<void>('debug.listen');
+  static Future<Object?> _onCall(MethodCall call) async {
+    switch (call.method) {
+      // A new activity. The audio service keeps this isolate alive when the window is closed, and
+      // the Android half that comes with the next window starts out knowing nothing.
+      case 'attached':
+        GazeScanner.instance.resend();
+        if (!kReleaseMode) await channel.invokeMethod<void>('debug.listen');
+        return null;
+      case 'debug' when !kReleaseMode:
+        final command = (call.arguments as Map).cast<String, String?>();
+        try {
+          return await DebugCommands.run(command['method'] ?? '', command['arg'] ?? '');
+        } catch (error) {
+          return 'error: $error';
+        }
+      default:
+        throw MissingPluginException();
+    }
   }
 }
