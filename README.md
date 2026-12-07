@@ -19,12 +19,14 @@
 
 ## 从源码构建
 
-需要 Flutter 3.50.2 或更新的稳定版、Android SDK（平台 36、CMake、NDK）和 JDK 17 以上。
+需要 Flutter 3.50.2 或更新的稳定版、Android SDK（平台 36、CMake、NDK）和 JDK 21。
 
 ```bash
 flutter pub get
-flutter build apk --release --target-platform android-arm64
+flutter build apk --release --split-per-abi --target-platform android-arm64
 ```
+
+发布用的包请始终用上面这条命令构建：版本号和 `--split-per-abi` 有关，换一种构建方式得到的包装不到旧版本上。
 
 调试构建（`--debug`、`--profile`）的应用 ID 多一个 `.dev` 后缀，可以和正式构建装在同一台设备上。
 
