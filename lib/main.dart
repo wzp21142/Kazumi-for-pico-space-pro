@@ -24,6 +24,7 @@ import 'package:kazumi/services/platform/msix_path_provider.dart';
 import 'package:kazumi/services/platform/webview_feature_service.dart';
 import 'package:kazumi/bean/dialog/dialog_helper.dart';
 import 'package:kazumi/navigation.dart';
+import 'package:kazumi/pico/pico.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +44,7 @@ void main() async {
   if (Platform.isAndroid) {
     await WebViewFeatureService.initialize();
   }
+  await Pico.init();
 
   try {
     final hivePath = '${(await getApplicationSupportDirectory()).path}/hive';
