@@ -40,6 +40,7 @@ import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/utils/device.dart';
 import 'package:kazumi/services/platform/player_menu_service.dart';
 import 'package:kazumi/services/platform/tray_service.dart';
+import 'package:kazumi/pico/player/pico_swipe_guard.dart';
 
 class PlayerItem extends StatefulWidget {
   const PlayerItem({
@@ -1489,6 +1490,8 @@ class _PlayerItemState extends State<PlayerItem>
                             showSuperResolutionDialog:
                                 showSuperResolutionDialog,
                             onNextEpisode: () => handlePreNextEpisode('next'),
+                            onPreviousEpisode: () =>
+                                handlePreNextEpisode('prev'),
                             panelVisibilityController:
                                 _panelVisibilityController,
                             keyboardFocus: widget.keyboardFocus,
@@ -1504,7 +1507,7 @@ class _PlayerItemState extends State<PlayerItem>
                             showScreenshotCandidates: showScreenshotCandidates,
                             skipOP: skipOP,
                           ),
-                    Positioned.fill(
+                    PicoSwipeGuard.fill(
                       left: 16,
                       top: 25,
                       right: 15,

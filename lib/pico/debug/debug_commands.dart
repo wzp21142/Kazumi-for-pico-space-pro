@@ -27,6 +27,7 @@ import 'package:kazumi/pico/pico.dart';
 ///     submit                 what the keyboard's action key does in that field
 ///     gaze on|off            paints every gaze target all the time, for screenshots
 ///     picture NAME           saves what is drawn as NAME.png and says where, for adb pull
+///     tune [NAME=NUMBER]     the numbers in PicoTuning; with an argument, changes one
 ///     scale [NUMBER]         how many times Material's size everything is drawn; with a number,
 ///                            changes it and builds the window anew
 ///
@@ -76,6 +77,8 @@ abstract final class DebugCommands {
         return 'gaze targets are ${arg == 'on' ? 'always painted' : 'shown on gaze only'}';
       case 'picture':
         return await Pico.channel.invokeMethod<String>('debug.picture', arg) ?? 'no picture';
+      case 'tune':
+        return _tune(arg);
       case 'scale':
         final scale = double.tryParse(arg);
         if (scale == null) return 'scale ${await Pico.channel.invokeMethod<double>('scale.get')}';
@@ -84,6 +87,25 @@ abstract final class DebugCommands {
       default:
         return 'unknown method "$method"';
     }
+  }
+
+  static final _tunable = <String, ({double Function() read, void Function(double) write})>{
+    'dragGain': (read: () => PicoTuning.dragGain, write: (value) => PicoTuning.dragGain = value),
+    'seekGrabWidth': (
+      read: () => PicoTuning.seekGrabWidth,
+      write: (value) => PicoTuning.seekGrabWidth = value,
+    ),
+  };
+
+  static String _tune(String arg) {
+    if (arg.isNotEmpty) {
+      final parts = arg.split('=');
+      final number = _tunable[parts.first.trim()];
+      final value = parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
+      if (number == null || value == null) return 'expected NAME=NUMBER, with a name from the list';
+      number.write(value);
+    }
+    return [for (final MapEntry(:key, :value) in _tunable.entries) '$key=${value.read()}'].join('\n');
   }
 
   static String _state() {

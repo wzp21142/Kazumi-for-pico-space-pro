@@ -29,6 +29,11 @@ import 'package:kazumi/utils/format.dart';
 import 'package:kazumi/pages/player/player_transport_bar.dart';
 import 'package:kazumi/pages/player/player_screenshot_controls.dart';
 import 'package:kazumi/pages/player/player_progress_bar.dart';
+import 'package:kazumi/pico/pico.dart';
+import 'package:kazumi/pico/player/pico_seek_bar.dart';
+import 'package:kazumi/pico/player/pico_swipe_guard.dart';
+
+part 'package:kazumi/pico/player/pico_panel_layout.dart';
 
 class PlayerItemPanel extends StatefulWidget {
   const PlayerItemPanel({
@@ -44,6 +49,7 @@ class PlayerItemPanel extends StatefulWidget {
     required this.handleScreenShot,
     required this.showScreenshotCandidates,
     required this.onNextEpisode,
+    this.onPreviousEpisode,
     required this.handleProgressBarDragStart,
     required this.handleProgressBarDragEnd,
     required this.showSuperResolutionDialog,
@@ -80,6 +86,7 @@ class PlayerItemPanel extends StatefulWidget {
   final ValueChanged<bool> onMenuVisibilityChanged;
   final VoidCallback handleDanmaku;
   final VoidCallback onNextEpisode;
+  final VoidCallback? onPreviousEpisode;
   final VoidCallback skipOP;
   final VoidCallback showVideoInfo;
   final VoidCallback showSyncPlayPanel;
@@ -576,6 +583,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     required Animation<Offset> offset,
   }) =>
       Observer(builder: (context) {
+        if (Pico.available) return const SizedBox.shrink();
         final scrim = Container(
           height: height,
           decoration: BoxDecoration(
@@ -733,7 +741,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   !playerController.panel.showVideoController)
               ? SystemMouseCursors.none
               : SystemMouseCursors.basic,
-          child: PlayerTransportBar(
+          child: _transportBar(
             compact: compact,
             timePlacement: PlayerTimeLabelPlacement.forViewport(
               MediaQuery.sizeOf(context),
@@ -814,7 +822,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
                   !playerController.panel.showVideoController)
               ? SystemMouseCursors.none
               : SystemMouseCursors.basic,
-          child: Row(
+          child: _topRow(
             children: [
               IconButton(
                 color: Colors.white,
@@ -998,7 +1006,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
       child: PlayerPanelHoldMouseRegion(
         acquirePlayerPanelHold: widget.acquirePlayerPanelHold,
         cursor: SystemMouseCursors.basic,
-        child: Column(
+        child: _sideColumn(
           children: [
             const Spacer(),
             if (!playerController.panel.lockPanel)

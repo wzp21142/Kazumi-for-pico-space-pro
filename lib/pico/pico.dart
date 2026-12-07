@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:kazumi/pico/debug/debug_commands.dart';
 import 'package:kazumi/pico/gaze/gaze_scanner.dart';
 
+export 'package:kazumi/pico/pico_tuning.dart';
+
 /// What this fork adds for PICO OS 6. The Android half is the `pico` package next to MainActivity.
 abstract final class Pico {
   static const channel = MethodChannel('io.github.wzp21142.kazumi.pico');
