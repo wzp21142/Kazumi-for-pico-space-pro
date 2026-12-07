@@ -11,6 +11,9 @@ const _picoPanelWidth = 884.0;
 const _picoPanelPadding = EdgeInsets.fromLTRB(22, 10, 22, 8);
 const _picoButtonRowHeight = 64.0;
 const _picoSkip = Duration(seconds: 30);
+// An icon with a number in it is larger than the others, whose 24 pixels leave its digits too
+// small to read.
+const _picoNumberedIcon = 32.0;
 const _picoWord = TextStyle(color: Colors.white);
 
 /// The player's controls on PICO.
@@ -210,7 +213,7 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
             // Upstream writes 超分辨率. Two characters leave room before the previous-episode button.
             TextButton(onPressed: widget.showSuperResolutionDialog, child: const Text('超分', style: _picoWord)),
             const Spacer(),
-            _forwardButton(),
+            _forwardButton(iconSize: _picoNumberedIcon),
             _menuButton(
               child: Text(
                 playerController.playback.playerSpeed == 1 ? '倍速' : '${playerController.playback.playerSpeed}x',
@@ -244,6 +247,7 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
             ),
             IconButton(
               color: Colors.white,
+              iconSize: _picoNumberedIcon,
               icon: const Icon(Icons.replay_30_rounded),
               tooltip: '快退${_picoSkip.inSeconds}秒',
               onPressed: () => playerController.seekBy(-_picoSkip),
@@ -257,10 +261,11 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
                 // round (GazeLayer.plateRadius).
                 fixedSize: const Size.square(54),
               ),
-              icon: PlayPauseIcon(iconColor: Colors.white, iconSize: 32, playing: playing),
+              icon: PlayPauseIcon(iconColor: Colors.white, iconSize: 40, playing: playing),
             ),
             IconButton(
               color: Colors.white,
+              iconSize: _picoNumberedIcon,
               icon: const Icon(Icons.forward_30_rounded),
               tooltip: '快进${_picoSkip.inSeconds}秒',
               onPressed: () => playerController.seekBy(_picoSkip),

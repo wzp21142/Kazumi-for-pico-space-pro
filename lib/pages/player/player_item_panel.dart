@@ -419,7 +419,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
     });
   }
 
-  Widget _forwardButton() {
+  Widget _forwardButton({double iconSize = 24}) {
     return Tooltip(
       message: '快进${playerController.playback.buttonSkipTime}秒，长按修改时间',
       child: GestureDetector(
@@ -428,7 +428,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
           icon: Image.asset(
             'assets/images/forward_80.png',
             color: Colors.white,
-            height: 24,
+            height: iconSize,
           ),
           onPressed: widget.skipOP,
         ),
