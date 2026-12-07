@@ -1,13 +1,20 @@
 package com.example.kazumi.pico;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Build;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import androidx.annotation.RequiresApi;
+import androidx.core.content.ContextCompat;
 import io.flutter.embedding.engine.FlutterEngine;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The Android half of the PICO additions. The Dart half is lib/pico; the two talk over one
@@ -21,6 +28,7 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
     private final Activity activity;
     private final MethodChannel channel;
     private GazeLayer gaze;
+    private BroadcastReceiver debugCommands;
 
     public PicoBridge(Activity activity, FlutterEngine engine) {
         this.activity = activity;
@@ -31,6 +39,8 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
     /** To be called when the activity goes away. */
     public void dispose() {
         channel.setMethodCallHandler(null);
+        if (debugCommands != null) activity.unregisterReceiver(debugCommands);
+        debugCommands = null;
         if (gaze != null && gaze.getParent() instanceof ViewGroup) ((ViewGroup) gaze.getParent()).removeView(gaze);
         gaze = null;
     }
@@ -57,6 +67,10 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
                 gazeLayer().alwaysVisible((Boolean) call.arguments);
                 result.success(null);
                 break;
+            case "debug.listen":
+                listenForDebugCommands();
+                result.success(null);
+                break;
             default:
                 result.notImplemented();
         }
@@ -71,5 +85,50 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
         return gaze;
+    }
+
+    /**
+     * Test builds only (Dart asks for it): hands commands from the adb shell to Dart and gives its
+     * answer back, so that the app can be driven and inspected without wearing the headset.
+     *
+     *   adb shell am broadcast -a PACKAGE.DEBUG --es method METHOD [--es arg ARG]
+     *
+     * Only senders holding android.permission.DUMP are heard, which the adb shell does and apps do not.
+     */
+    private void listenForDebugCommands() {
+        if (debugCommands != null) return;
+        debugCommands = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                PendingResult pending = goAsync();
+                Map<String, String> command = new HashMap<>();
+                command.put("method", intent.getStringExtra("method"));
+                command.put("arg", intent.getStringExtra("arg"));
+                channel.invokeMethod("debug", command, new MethodChannel.Result() {
+                    @Override
+                    public void success(Object answer) {
+                        finish(String.valueOf(answer));
+                    }
+
+                    @Override
+                    public void error(String code, String message, Object details) {
+                        finish("error: " + message);
+                    }
+
+                    @Override
+                    public void notImplemented() {
+                        finish("error: Dart does not take debug commands");
+                    }
+
+                    private void finish(String answer) {
+                        pending.setResultData(answer);
+                        pending.finish();
+                    }
+                });
+            }
+        };
+        ContextCompat.registerReceiver(activity, debugCommands,
+            new IntentFilter(activity.getPackageName() + ".DEBUG"), android.Manifest.permission.DUMP, null,
+            ContextCompat.RECEIVER_EXPORTED);
     }
 }
