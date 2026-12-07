@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/pico/debug/debug_commands.dart';
 import 'package:kazumi/pico/gaze/gaze_scanner.dart';
+import 'package:kazumi/services/storage/storage.dart';
 
 export 'package:kazumi/pico/pico_tuning.dart';
 
@@ -30,6 +31,17 @@ abstract final class Pico {
     GazeScanner.instance.start();
     // Test builds can be driven over adb. See [DebugCommands].
     if (!kReleaseMode) await channel.invokeMethod<void>('debug.listen');
+  }
+
+  /// To be awaited once the settings can be read. Sets what this fork wants different from
+  /// upstream the first time it runs, and leaves what the user chooses afterwards alone.
+  static Future<void> applyDefaults() async {
+    if (!_available) return;
+    // Upstream follows the system's light or dark, and PICO reports light. A light page glares
+    // in a headset.
+    if (await channel.invokeMethod<bool>('once', 'dark theme') ?? false) {
+      await GStorage.putSetting(SettingsKeys.themeMode, 'dark');
+    }
   }
 
   static Future<Object?> _onCall(MethodCall call) async {

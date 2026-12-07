@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -62,6 +63,9 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
     @RequiresApi(Build.VERSION_CODES.Q)
     private void onPico(MethodCall call, MethodChannel.Result result) {
         switch (call.method) {
+            case "once":
+                result.success(firstTime((String) call.arguments));
+                break;
             case "gaze.show":
                 gazeLayer().show((int[]) call.arguments);
                 result.success(null);
@@ -89,6 +93,18 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
             default:
                 result.notImplemented();
         }
+    }
+
+    /**
+     * True the first time it is asked about {@code what} on this installation, false ever after.
+     * For things Dart does once, such as choosing a default the user may later change.
+     */
+    private boolean firstTime(String what) {
+        SharedPreferences done = activity.getSharedPreferences("pico", Context.MODE_PRIVATE);
+        String key = "once." + what;
+        if (done.getBoolean(key, false)) return false;
+        done.edit().putBoolean(key, true).apply();
+        return true;
     }
 
     /** The highlights go in a view of their own, laid over the Flutter view. */

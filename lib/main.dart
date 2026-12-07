@@ -75,6 +75,7 @@ void main() async {
         }));
     return;
   }
+  await Pico.applyDefaults();
   await DownloadDirectoryService().restoreAccess();
   final showWindowButton = DesktopWindowConfig.showWindowButton;
   if (isDesktop()) {
