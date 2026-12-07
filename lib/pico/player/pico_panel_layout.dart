@@ -25,7 +25,7 @@ const _picoWord = TextStyle(color: Colors.white);
 ///                                                                         ( screenshot )
 ///                                                                         (    lock    )
 ///       ( 13:06 -----------o------------------------------------------------- 23:40 )
-///       ( danmaku  settings  发弹幕     |<  -30  ||  +30  >|     +80  倍速  超分辨率  ratio )
+///       ( danmaku  settings  发弹幕  超分     |<  -30  ||  +30  >|     +80  倍速  ratio )
 ///
 /// Upstream's own widgets are used wherever it builds them whole: its buttons, its menus, its
 /// danmaku field. The hooks in player_item_panel.dart hand them over and this file arranges them.
@@ -192,7 +192,8 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
     );
   }
 
-  /// Danmaku on the left, transport in the middle, picture options on the right.
+  /// Danmaku and the sharper picture on the left, transport in the middle, the opening skip, the
+  /// speed and the picture's shape on the right.
   Widget _picoButtons(Widget nextEpisode) {
     final playing = playerController.playback.playing;
     final row = Stack(
@@ -206,6 +207,8 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
               _danmakuSettingsButton,
               TextButton(onPressed: textFieldFocus.requestFocus, child: const Text('发弹幕', style: _picoWord)),
             ],
+            // Upstream writes 超分辨率. Two characters leave room before the previous-episode button.
+            TextButton(onPressed: widget.showSuperResolutionDialog, child: const Text('超分', style: _picoWord)),
             const Spacer(),
             _forwardButton(),
             _menuButton(
@@ -214,10 +217,6 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
                 style: _picoWord,
               ),
               items: _speedItems,
-            ),
-            TextButton(
-              onPressed: widget.showSuperResolutionDialog,
-              child: const Text('超分辨率', style: _picoWord),
             ),
             _menuButton(
               child: const Icon(Icons.aspect_ratio_rounded, color: Colors.white),
