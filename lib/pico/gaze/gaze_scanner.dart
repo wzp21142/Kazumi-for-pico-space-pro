@@ -116,6 +116,9 @@ class GazeScanner {
     if (view == null) return const [];
     final scale = view.flutterView.devicePixelRatio;
     final candidates = <GazeTarget>[];
+    // How many physical pixels one of a candidate's own logical pixels is drawn as: the screen's
+    // pixel ratio, times whatever enlarges the control.
+    final drawnScale = <RenderBox, double>{};
     final selectableText = <Rect>[];
     walkScreen(view, (node, toScreen, clip) {
       if (node is! RenderBox || !node.hasSize) return;
@@ -124,9 +127,9 @@ class GazeScanner {
       if (look == null) return;
       final rect = visibleBox(node, toScreen, clip);
       if (rect.isEmpty) return;
+      final drawn = drawnScale[node] = toScreen.getMaxScaleOnAxis();
       candidates.add(node is RenderGazeRegion
-          ? GazeTarget(node, rect, look,
-              colour: node.colour.toARGB32(), size: (node.lookSize * scale).round())
+          ? GazeTarget(node, rect, look, colour: node.colour.toARGB32(), size: (node.lookSize * drawn).round())
           : GazeTarget(node, rect, look));
     });
     candidates.sort((a, b) => _area(b.rect).compareTo(_area(a.rect)));
@@ -141,7 +144,7 @@ class GazeScanner {
       // paragraph is not a button.
       if (selectableText.any((text) => _sameBox(text, rect))) continue;
       if (!_hits(candidate.node, rect.center, view, scale) && !_reachable(candidate, view, scale)) continue;
-      final target = _withTapMargin(candidate, view, scale);
+      final target = _withTapMargin(candidate, view, scale, drawnScale[candidate.node]!);
       // A control and the wrapper that gives it its tap have the same box: one target is enough.
       if (found.any((other) => _sameBox(other.rect, target.rect))) continue;
       found.add(target);
@@ -190,9 +193,11 @@ class GazeScanner {
   ///
   /// Finding that out takes four taps tried per control, so the answer is kept for as long as
   /// the control stays where it is.
-  GazeTarget _withTapMargin(GazeTarget target, RenderView view, double scale) {
+  ///
+  /// [drawn] is how many physical pixels one of the control's logical pixels takes on screen.
+  GazeTarget _withTapMargin(GazeTarget target, RenderView view, double scale, double drawn) {
     final rect = target.rect;
-    final size = _tapSize * scale;
+    final size = _tapSize * drawn;
     if (rect.width >= size && rect.height >= size) return target;
     final known = _margins[target.node];
     final Rect box;
