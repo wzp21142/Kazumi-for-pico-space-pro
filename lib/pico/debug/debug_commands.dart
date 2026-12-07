@@ -26,6 +26,9 @@ import 'package:kazumi/pico/pico.dart';
 ///     type TEXT              replaces the text of the field that has the focus
 ///     submit                 what the keyboard's action key does in that field
 ///     gaze on|off            paints every gaze target all the time, for screenshots
+///     picture NAME           saves what is drawn as NAME.png and says where, for adb pull
+///     scale [NUMBER]         how many times Material's size everything is drawn; with a number,
+///                            changes it and builds the window anew
 ///
 /// Places are in the view's physical pixels. Taps are made inside the app, so they cannot land in
 /// another app's window the way `adb shell input tap` can.
@@ -71,6 +74,13 @@ abstract final class DebugCommands {
       case 'gaze':
         await Pico.channel.invokeMethod<void>('gaze.alwaysVisible', arg == 'on');
         return 'gaze targets are ${arg == 'on' ? 'always painted' : 'shown on gaze only'}';
+      case 'picture':
+        return await Pico.channel.invokeMethod<String>('debug.picture', arg) ?? 'no picture';
+      case 'scale':
+        final scale = double.tryParse(arg);
+        if (scale == null) return 'scale ${await Pico.channel.invokeMethod<double>('scale.get')}';
+        await Pico.channel.invokeMethod<void>('scale.set', scale);
+        return 'scale set to $scale; the window is being built anew';
       default:
         return 'unknown method "$method"';
     }
@@ -137,8 +147,9 @@ abstract final class DebugCommands {
       } else if (node is RenderEditable) {
         text = node.text?.toPlainText();
       } else if (node is RenderSemanticsAnnotations) {
-        // What icon-only controls are called.
-        label = node.properties.tooltip ?? node.properties.label;
+        // What icon-only controls are called, and what a slider stands at.
+        final properties = node.properties;
+        label = [properties.tooltip ?? properties.label, properties.value].nonNulls.join(' ');
       }
       final words = (text ?? label)?.trim().replaceAll('\n', ' ') ?? '';
       if (words.isEmpty) return;

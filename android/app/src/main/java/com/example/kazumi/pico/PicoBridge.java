@@ -74,6 +74,18 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
                 listenForDebugCommands();
                 result.success(null);
                 break;
+            case "debug.picture":
+                DebugPicture.save(activity, (String) call.arguments, result);
+                break;
+            case "scale.get":
+                result.success((double) PicoScale.get(activity));
+                break;
+            case "scale.set":
+                PicoScale.set(activity, ((Number) call.arguments).floatValue());
+                result.success(null);
+                // After the answer has gone out: the scale is read when an activity is made.
+                activity.getWindow().getDecorView().postDelayed(activity::recreate, 300);
+                break;
             default:
                 result.notImplemented();
         }
