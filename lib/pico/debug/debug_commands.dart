@@ -27,7 +27,8 @@ import 'package:kazumi/pico/pico.dart';
 ///     submit                 what the keyboard's action key does in that field
 ///     gaze on|off            paints every gaze target all the time, for screenshots
 ///     picture NAME           saves what is drawn as NAME.png and says where, for adb pull
-///     tune [NAME=NUMBER]     the numbers in PicoTuning; with an argument, changes one
+///     tune [NAME=NUMBER]     the numbers in PicoTuning; with an argument, changes one and
+///                            builds what is on screen anew with it
 ///     scale [NUMBER]         how many times Material's size everything is drawn; with a number,
 ///                            changes it and builds the window anew
 ///
@@ -108,6 +109,8 @@ abstract final class DebugCommands {
       final value = parts.length == 2 ? double.tryParse(parts[1].trim()) : null;
       if (number == null || value == null) return 'expected NAME=NUMBER, with a name from the list';
       number.write(value);
+      // Widgets read these numbers while they are built, so everything is built anew.
+      unawaited(WidgetsBinding.instance.reassembleApplication());
     }
     return [for (final MapEntry(:key, :value) in _tunable.entries) '$key=${value.read()}'].join('\n');
   }
