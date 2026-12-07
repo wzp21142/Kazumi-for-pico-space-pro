@@ -53,7 +53,7 @@ class _PicoSeekBarState extends State<PicoSeekBar> {
   /// Where the dot is while a pinch drags it, as a share of the line. Null otherwise.
   double? _held;
   double _heldFrom = 0;
-  double _travel = 0;
+  double _grabbedAt = 0;
 
   /// Whether the pinch has moved far enough to count as a drag. A pinch that only lands on the
   /// dot and lets go changes nothing.
@@ -66,6 +66,10 @@ class _PicoSeekBarState extends State<PicoSeekBar> {
 
   Duration _timeAt(double fraction) =>
       Duration(milliseconds: (widget.total.inMilliseconds * fraction.clamp(0.0, 1.0)).round());
+
+  /// How far along the bar a place on screen is, in the bar's own pixels. The bar may be drawn
+  /// larger than it is laid out, and the dot has to keep its pace with the hand on screen.
+  double _along(Offset place) => (context.findRenderObject()! as RenderBox).globalToLocal(place).dx;
 
   @override
   void dispose() {
@@ -80,20 +84,20 @@ class _PicoSeekBarState extends State<PicoSeekBar> {
 
   void _grab(DragStartDetails details) {
     _heldFrom = _fractionOf(widget.progress);
-    _travel = 0;
+    _grabbedAt = _along(details.globalPosition);
   }
 
   void _move(DragUpdateDetails details, double lineLength) {
     if (!_seekable || lineLength <= 0) return;
-    _travel += details.delta.dx;
+    final at = _along(details.globalPosition);
     if (!_dragging) {
-      if (_travel.abs() < kTouchSlop) return;
+      if ((at - _grabbedAt).abs() < kTouchSlop) return;
       _dragging = true;
       // The dot starts from where it is, not a slop's width away.
-      _travel = 0;
+      _grabbedAt = at;
       widget.onDragStart();
     }
-    final fraction = (_heldFrom + _travel * PicoTuning.dragGain / lineLength).clamp(0.0, 1.0);
+    final fraction = (_heldFrom + (at - _grabbedAt) * PicoTuning.dragGain / lineLength).clamp(0.0, 1.0);
     setState(() => _held = fraction);
     widget.onDragUpdate(_timeAt(fraction));
   }
