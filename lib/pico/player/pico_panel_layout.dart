@@ -1,11 +1,15 @@
 part of 'package:kazumi/pages/player/player_item_panel.dart';
 
-// Lengths are in logical pixels, which PICO draws 1.2 times as large (PicoScale).
+// Lengths are those of upstream's controls, where a button is 48 logical pixels. What is on an
+// island is then drawn _picoScale times as large: eyes tell two buttons apart less easily than
+// a fingertip does, and with twelve of them in the panel this is what the window's width allows.
+const _picoScale = 7 / 6;
+const _picoGap = 8.0;
 // The islands are nearly opaque: white danmaku pass behind them and would show through.
 const _picoIslandColour = Color(0xe014151a);
 const _picoIslandEdge = Color(0x1affffff);
-const _picoEdgeGap = 16.0;
-const _picoPanelWidth = 852.0;
+const _picoEdgeGap = 14.0;
+const _picoPanelWidth = 884.0;
 const _picoPanelPadding = EdgeInsets.fromLTRB(22, 10, 22, 8);
 const _picoButtonRowHeight = 64.0;
 const _picoSkip = Duration(seconds: 30);
@@ -35,70 +39,73 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
     final menu = children.whereType<PlayerPanelHoldMenuAnchor>().first;
     final episode = videoPageController.roadList[videoPageController.selectedEpisode.road]
         .identifier[videoPageController.selectedEpisode.episode - 1];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_picoEdgeGap, 13, _picoEdgeGap, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The title shares the back button's island: danmaku fly through this corner, and
-          // on the bare picture the title could not be read among them.
-          Flexible(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: _PicoIsland(
-                hold: widget.acquirePlayerPanelHold,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    children.first,
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: DefaultTextStyle.merge(
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(videoPageController.title, style: const TextStyle(fontSize: 15, height: 1.2)),
-                            Text(episode, style: const TextStyle(fontSize: 12, height: 1.3, color: Colors.white70)),
-                          ],
+    return _PicoEnlarged(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_picoEdgeGap, 11, _picoEdgeGap, 0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The title shares the back button's island: danmaku fly through this corner, and
+            // on the bare picture the title could not be read among them.
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380),
+                child: _PicoIsland(
+                  hold: widget.acquirePlayerPanelHold,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      children.first,
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: DefaultTextStyle.merge(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(videoPageController.title, style: const TextStyle(fontSize: 15, height: 1.2)),
+                              Text(episode, style: const TextStyle(fontSize: 12, height: 1.3, color: Colors.white70)),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 18),
-                  ],
+                      const SizedBox(width: 18),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          _PicoIsland(
-            hold: widget.acquirePlayerPanelHold,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.onToggleSidePanel != null) ...[
-                  TextButton(onPressed: widget.onToggleSidePanel, child: const Text('选集', style: _picoWord)),
-                  const _PicoRule(),
-                ],
-                ...children.whereType<PlayerPanelHoldCollectButton>(),
-                // Picture-in-picture is a button in upstream's bar; here it is one more line in the menu.
-                PlayerPanelHoldMenuAnchor(
-                  acquirePlayerPanelHold: menu.acquirePlayerPanelHold,
-                  onVisibilityChanged: menu.onVisibilityChanged,
-                  builder: menu.builder,
-                  menuChildren: [
-                    ...menu.menuChildren,
-                    KazumiMenuItem(onPressed: widget.enterAndroidPictureInPicture, label: '画中画'),
+            const SizedBox(width: 12),
+            _PicoIsland(
+              hold: widget.acquirePlayerPanelHold,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: _picoGap,
+                children: [
+                  if (widget.onToggleSidePanel != null) ...[
+                    TextButton(onPressed: widget.onToggleSidePanel, child: const Text('选集', style: _picoWord)),
+                    const _PicoRule(),
                   ],
-                ),
-              ],
+                  ...children.whereType<PlayerPanelHoldCollectButton>(),
+                  // Picture-in-picture is a button in upstream's bar; here it is one more line in the menu.
+                  PlayerPanelHoldMenuAnchor(
+                    acquirePlayerPanelHold: menu.acquirePlayerPanelHold,
+                    onVisibilityChanged: menu.onVisibilityChanged,
+                    builder: menu.builder,
+                    menuChildren: [
+                      ...menu.menuChildren,
+                      KazumiMenuItem(onPressed: widget.enterAndroidPictureInPicture, label: '画中画'),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -106,19 +113,23 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
   /// The right edge of the player: screenshot and lock. [children] is upstream's column.
   Widget _sideColumn({required List<Widget> children}) {
     if (!Pico.available) return Column(children: children);
-    return Padding(
-      padding: const EdgeInsets.only(right: _picoEdgeGap),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _PicoIsland(
-            hold: widget.acquirePlayerPanelHold,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [...children.where((child) => child is! Spacer)],
+    return _PicoEnlarged(
+      axis: Axis.vertical,
+      child: Padding(
+        padding: const EdgeInsets.only(right: _picoEdgeGap),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _PicoIsland(
+              hold: widget.acquirePlayerPanelHold,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: _picoGap,
+                children: [...children.where((child) => child is! Spacer)],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -147,33 +158,35 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
         fullscreen: fullscreen,
       );
     }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(_picoEdgeGap, 0, _picoEdgeGap, 22),
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _picoPanelWidth),
-          child: _PicoIsland(
-            corner: 30,
-            padding: _picoPanelPadding,
-            hold: widget.acquirePlayerPanelHold,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Playback ticks only rebuild the progress bar.
-                Observer(
-                  builder: (context) => PicoSeekBar(
-                    progress: playerController.playback.currentPosition,
-                    buffered: playerController.playback.buffer,
-                    total: playerController.playback.duration,
-                    onDragStart: widget.handleProgressBarDragStart,
-                    onDragUpdate: playerController.seeking.updateInteractiveSeek,
-                    onDragEnd: widget.handleProgressBarDragEnd,
+    return _PicoEnlarged(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(_picoEdgeGap, 0, _picoEdgeGap, 18),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _picoPanelWidth),
+            child: _PicoIsland(
+              corner: 30,
+              padding: _picoPanelPadding,
+              hold: widget.acquirePlayerPanelHold,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Playback ticks only rebuild the progress bar.
+                  Observer(
+                    builder: (context) => PicoSeekBar(
+                      progress: playerController.playback.currentPosition,
+                      buffered: playerController.playback.buffer,
+                      total: playerController.playback.duration,
+                      onDragStart: widget.handleProgressBarDragStart,
+                      onDragUpdate: playerController.seeking.updateInteractiveSeek,
+                      onDragEnd: widget.handleProgressBarDragEnd,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                _picoButtonsOrComposer(_picoButtons(nextEpisode)),
-              ],
+                  const SizedBox(height: 10),
+                  _picoButtonsOrComposer(_picoButtons(nextEpisode)),
+                ],
+              ),
             ),
           ),
         ),
@@ -188,6 +201,7 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
       alignment: Alignment.center,
       children: [
         Row(
+          spacing: _picoGap,
           children: [
             _buildDanmakuToggleButton(context),
             if (playerController.danmaku.danmakuOn) ...[
@@ -216,7 +230,7 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
         ),
         Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 8,
+          spacing: _picoGap,
           children: [
             // No previous episode before the first one. Its place is kept, so that the others stay put.
             Visibility(
@@ -242,7 +256,9 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
               onPressed: () => playerController.playOrPause(),
               style: IconButton.styleFrom(
                 backgroundColor: const Color(0x2effffff),
-                fixedSize: const Size.square(56),
+                // Enlarged, this stays within the 64 pixels up to which a gaze highlight is
+                // round (GazeLayer.plateRadius).
+                fixedSize: const Size.square(54),
               ),
               icon: PlayPauseIcon(iconColor: Colors.white, iconSize: 32, playing: playing),
             ),
@@ -296,6 +312,32 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
               ],
             ),
           );
+        },
+      );
+}
+
+/// Draws [child] [_picoScale] times as large. Along [axis] it fills what it is given, which is
+/// what the child alone would do; across, it is as large as the child is drawn.
+///
+/// The larger size is laid out, not only painted. A control that is merely painted larger does
+/// not answer a pinch on the part of it that lies outside the place it was laid out in.
+class _PicoEnlarged extends StatelessWidget {
+  const _PicoEnlarged({required this.child, this.axis = Axis.horizontal});
+
+  final Widget child;
+  final Axis axis;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => switch (axis) {
+          Axis.horizontal => FittedBox(
+              fit: BoxFit.fitWidth,
+              child: SizedBox(width: constraints.maxWidth / _picoScale, child: child),
+            ),
+          Axis.vertical => FittedBox(
+              fit: BoxFit.fitHeight,
+              child: SizedBox(height: constraints.maxHeight / _picoScale, child: child),
+            ),
         },
       );
 }
@@ -362,10 +404,6 @@ class _PicoRule extends StatelessWidget {
   const _PicoRule();
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: 1,
-        height: 24,
-        margin: const EdgeInsets.symmetric(horizontal: 5),
-        color: const Color(0x29ffffff),
-      );
+  Widget build(BuildContext context) =>
+      const SizedBox(width: 1, height: 24, child: ColoredBox(color: Color(0x29ffffff)));
 }
