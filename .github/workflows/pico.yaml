@@ -1,0 +1,65 @@
+---
+# The checks this fork runs. Upstream's own workflows (pr.yaml, release.yaml, qoder-review.yaml)
+# are kept for easy merging and only run in upstream's repository.
+name: "PICO fork checks"
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'static/**'
+      - '**.md'
+      - '.gitignore'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'fastlane/**'
+  pull_request:
+    paths-ignore:
+      - 'static/**'
+      - '**.md'
+      - '.gitignore'
+      - '.github/ISSUE_TEMPLATE/**'
+      - 'fastlane/**'
+  workflow_dispatch:
+
+jobs:
+  flutter-analyze:
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: read
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: stable
+      - name: Get Flutter dependencies
+        run: flutter pub get
+        shell: bash
+      - name: Analyze Flutter project
+        run: flutter analyze --no-fatal-infos --fatal-warnings
+        shell: bash
+
+  flutter-test:
+    runs-on: "ubuntu-latest"
+    permissions:
+      contents: read
+    steps:
+      - name: Clone repository
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2.16.0
+        with:
+          channel: stable
+      - name: Get Flutter dependencies
+        run: flutter pub get
+        shell: bash
+      - name: Install native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++
+        shell: bash
+      - name: Run Flutter tests
+        run: flutter test
+        shell: bash
