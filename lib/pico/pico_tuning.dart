@@ -15,4 +15,13 @@ abstract final class PicoTuning {
   /// the rest of the line does not answer, so that a pinch meant for a button nearby cannot move
   /// the film.
   static double seekGrabWidth = 54;
+
+  /// How much of the film the dark plates under the player's controls hide: 0 hides nothing,
+  /// 1 everything.
+  ///
+  /// The plates are there so that the white controls can be read on any picture. At 0.88 they
+  /// did that well and covered too much of the film. 0.6 is about the least that keeps white
+  /// writing at a contrast of 4.5 to 1, the usual floor for small text, when the picture behind
+  /// is plain white; at 0.5 it would be 3.4 to 1.
+  static double islandOpacity = 0.6;
 }

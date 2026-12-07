@@ -95,6 +95,10 @@ abstract final class DebugCommands {
       read: () => PicoTuning.seekGrabWidth,
       write: (value) => PicoTuning.seekGrabWidth = value,
     ),
+    'islandOpacity': (
+      read: () => PicoTuning.islandOpacity,
+      write: (value) => PicoTuning.islandOpacity = value,
+    ),
   };
 
   static String _tune(String arg) {

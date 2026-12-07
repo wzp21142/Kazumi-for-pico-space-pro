@@ -5,8 +5,6 @@ part of 'package:kazumi/pages/player/player_item_panel.dart';
 // a fingertip does, and with twelve of them in the panel this is what the window's width allows.
 const _picoScale = 7 / 6;
 const _picoGap = 8.0;
-// The islands are nearly opaque: white danmaku pass behind them and would show through.
-const _picoIslandColour = Color(0xe014151a);
 const _picoIslandEdge = Color(0x1affffff);
 const _picoEdgeGap = 14.0;
 const _picoPanelWidth = 884.0;
@@ -68,7 +66,7 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(videoPageController.title, style: const TextStyle(fontSize: 15, height: 1.2)),
-                              Text(episode, style: const TextStyle(fontSize: 12, height: 1.3, color: Colors.white70)),
+                              Text(episode, style: const TextStyle(fontSize: 12, height: 1.3)),
                             ],
                           ),
                         ),
@@ -389,7 +387,7 @@ class _PicoIslandState extends State<_PicoIsland> {
         child: PicoIslandArea(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: _picoIslandColour,
+              color: Color.fromRGBO(20, 21, 26, PicoTuning.islandOpacity),
               border: Border.all(color: _picoIslandEdge),
               borderRadius: BorderRadius.circular(widget.corner),
             ),

@@ -199,8 +199,8 @@ class _PicoSeekBarState extends State<PicoSeekBar> {
   }
 }
 
-TextPainter _layout(String text, TextScaler textScaler, {Color? colour}) => TextPainter(
-      text: TextSpan(text: text, style: _labelStyle.copyWith(color: colour)),
+TextPainter _layout(String text, TextScaler textScaler) => TextPainter(
+      text: TextSpan(text: text, style: _labelStyle),
       textDirection: TextDirection.ltr,
       textScaler: textScaler,
     )..layout();
@@ -290,7 +290,7 @@ class _SeekBarPainter extends CustomPainter {
     final played = _layout(position, textScaler);
     played.paint(canvas, Offset(0, centreY - played.height / 2));
     played.dispose();
-    final length = _layout(total, textScaler, colour: Colors.white70);
+    final length = _layout(total, textScaler);
     length.paint(canvas, Offset(size.width - length.width, centreY - length.height / 2));
     length.dispose();
     if (line.isEmpty) return;
