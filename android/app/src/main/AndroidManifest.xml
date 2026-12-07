@@ -17,6 +17,7 @@
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
+            android:screenOrientation="landscape"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -33,6 +34,15 @@
               android:name="flutter_deeplinking_enabled"
               android:value="false"
               />
+            <!-- PICO OS 6: a spatial window, 1280x720dp at first, that the user can resize. -->
+            <meta-data android:name="pxr.spatial.isspatial" android:value="1" />
+            <meta-data android:name="pico.spatial.windowcontainer.id" android:value="KazumiCinema" />
+            <meta-data android:name="pico.spatial.windowcontainer.style" android:value="1" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize" android:value="1280x720" />
+            <meta-data android:name="pico.spatial.windowcontainer.defaultsize.unit" android:value="dp" />
+            <meta-data android:name="pico.spatial.windowcontainer.resizetype" android:value="2" />
+            <meta-data android:name="pico.spatial.windowcontainer.captionbar" android:value="1" />
+            <layout android:defaultWidth="1280dp" android:defaultHeight="720dp" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -50,6 +60,8 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- PICO OS 6: this is a spatial app. Other systems ignore it. -->
+        <meta-data android:name="pico.spatial.isspatial" android:value="1" />
         <!-- flutter_foreground_task service -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
