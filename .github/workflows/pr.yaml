@@ -60,7 +60,7 @@
     
     jobs:
       flutter-test:
-        if: ${{ github.event_name == 'workflow_dispatch' || ! github.event.pull_request.draft }}
+        if: ${{ github.repository == 'Predidit/Kazumi' && (github.event_name == 'workflow_dispatch' || ! github.event.pull_request.draft) }}
         runs-on: "ubuntu-latest"
         permissions:
           contents: read
@@ -84,7 +84,7 @@
             shell: bash
 
       flutter-analyze:
-        if: ${{ github.event_name == 'workflow_dispatch' || ! github.event.pull_request.draft }}
+        if: ${{ github.repository == 'Predidit/Kazumi' && (github.event_name == 'workflow_dispatch' || ! github.event.pull_request.draft) }}
         runs-on: "ubuntu-latest"
         permissions:
           contents: read

@@ -14,9 +14,10 @@ jobs:
   qoder-review:
     # The fork approval setting does not apply to pull_request_target, so first-time contributors need the qoder-review label.
     if: >-
-      ${{ (github.event.action == 'labeled' && github.event.label.name == 'qoder-review') ||
+      ${{ github.repository == 'Predidit/Kazumi' &&
+      ((github.event.action == 'labeled' && github.event.label.name == 'qoder-review') ||
       (github.event.action != 'labeled' && ! github.event.pull_request.draft &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.pull_request.author_association)) }}
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.pull_request.author_association))) }}
     runs-on: "ubuntu-latest"
     concurrency:
       group: qoder-review-${{ github.event.pull_request.number }}
