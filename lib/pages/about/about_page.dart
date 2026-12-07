@@ -38,9 +38,9 @@ class AboutPage extends StatelessWidget {
                       url: '${ApiEndpoints.sourceUrl}/issues',
                     ),
                     AboutLinkTile(
-                      icon: Icons.forum_rounded,
-                      title: 'Telegram',
-                      url: ApiEndpoints.telegramGroup,
+                      icon: Icons.call_split_rounded,
+                      title: '上游项目 Kazumi',
+                      url: ApiEndpoints.upstreamUrl,
                     ),
                   ],
                 ),
@@ -112,7 +112,7 @@ class _ProjectHeader extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              'Kazumi',
+              'Kazumi PICO',
               style: theme.textTheme.displayMedium?.copyWith(
                 color: colors.primary,
                 fontWeight: FontWeight.w600,
@@ -128,7 +128,7 @@ class _ProjectHeader extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            '基于自定义规则的开源番剧应用',
+            '为 PICO Space Pro 适配的 Kazumi 分支',
             style: theme.textTheme.bodyLarge,
           ),
           const SizedBox(height: 20),

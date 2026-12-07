@@ -8,10 +8,14 @@ class ApiEndpoints {
   static const int apiLevel = 9;
 
   /// 项目主页
-  static const String projectUrl = "https://kazumi.app/";
+  static const String projectUrl = sourceUrl;
 
   /// Github 项目主页
-  static const String sourceUrl = "https://github.com/Predidit/Kazumi";
+  static const String sourceUrl =
+      "https://github.com/wzp21142/Kazumi-for-pico-space-pro";
+
+  /// 上游项目：本应用是它的分支
+  static const String upstreamUrl = "https://github.com/Predidit/Kazumi";
 
   /// 图标作者
   static const String iconUrl = "https://www.pixiv.net/users/66219277";
@@ -27,16 +31,12 @@ class ApiEndpoints {
   static const String gitcodeMirror =
       'https://raw.gitcode.com/gh_mirrors/ka/KazumiRules/raw/main/';
 
-  /// 在线升级
+  /// 在线升级：只看本分支自己的发布。上游的安装包是另一个应用，装不到这个应用上
   static const String latestApp =
-      'https://api.github.com/repos/Predidit/Kazumi/releases/latest';
+      'https://api.github.com/repos/wzp21142/Kazumi-for-pico-space-pro/releases/latest';
 
   /// Bangumi 镜像测试后端
   static const String bangumiMirrorDomain = 'https://api.kazumi.fyi';
-
-  /// Kazumi 镜像后端应用更新
-  static const String latestAppMirror =
-      '$bangumiMirrorDomain/kazumi/v1/app/latest';
 
   /// 弹弹官网
   static const String dandanIndex = 'https://www.dandanplay.com/';
@@ -46,9 +46,6 @@ class ApiEndpoints {
 
   /// bangumi API
   static const String bangumiAPIDomain = 'https://api.bgm.tv';
-
-  /// Telegram 群组
-  static const String telegramGroup = 'https://t.me/kazumi_app';
 
   /// 番剧信息
   static const String bangumiInfoByID = '/v0/subjects/{0}';
