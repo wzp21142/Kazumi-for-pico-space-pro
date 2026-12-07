@@ -1,6 +1,7 @@
 package com.example.kazumi
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.BroadcastReceiver
@@ -28,6 +29,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import com.example.kazumi.pico.PicoBridge
+import com.example.kazumi.pico.PicoScale
 import com.ryanheise.audioservice.AudioService
 import com.ryanheise.audioservice.AudioServiceActivity
 
@@ -70,6 +72,10 @@ class MainActivity: AudioServiceActivity() {
                 actionPipToggleDanmaku -> notifyFlutterPipAction("toggle_danmaku")
             }
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(PicoScale.wrap(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
