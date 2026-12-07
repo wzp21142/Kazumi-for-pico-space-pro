@@ -22,15 +22,21 @@ import java.util.Arrays;
  */
 @RequiresApi(Build.VERSION_CODES.Q)
 final class GazeLayer extends View {
-    /** Numbers per target in {@link #show}: id, left, top, right, bottom, look. */
-    static final int STRIDE = 6;
+    /** Numbers per target in {@link #show}: id, left, top, right, bottom, look, colour, size. */
+    static final int STRIDE = 8;
 
-    /** Looks. A plate lies over a button; the fainter one over a slider. */
-    private static final int BUTTON = 0, SLIDER = 1;
+    /**
+     * Looks. A plate lies over a button, a fainter one over a slider. A thumb is a disc of the
+     * target's colour and size in the middle of its box: a slider's dot, grown.
+     */
+    private static final int BUTTON = 0, SLIDER = 1, THUMB = 2;
+
+    /** The glow around a thumb reaches this many times its radius. */
+    private static final float THUMB_GLOW = 1.75f;
 
     private static final class Item {
         final RenderNode node;
-        int width, height, look;   // as last drawn; width 0 = not drawn yet
+        int width, height, look, colour, size;   // as last drawn; width 0 = not drawn yet
 
         Item(RenderNode node) {
             this.node = node;
@@ -85,15 +91,19 @@ final class GazeLayer extends View {
         order.clear();
         for (int at = 0; at + STRIDE <= targets.length; at += STRIDE) {
             int id = targets[at], left = targets[at + 1], top = targets[at + 2];
-            int width = targets[at + 3] - left, height = targets[at + 4] - top, look = targets[at + 5];
+            int width = targets[at + 3] - left, height = targets[at + 4] - top;
+            int look = targets[at + 5], colour = targets[at + 6], size = targets[at + 7];
             if (width <= 0 || height <= 0 || next.get(id) != null) continue;
             Item item = items.get(id);
             if (item == null) item = new Item(register(id));
             item.node.setPosition(left, top, left + width, top + height);
-            if (item.width != width || item.height != height || item.look != look) {
+            if (item.width != width || item.height != height || item.look != look
+                    || item.colour != colour || item.size != size) {
                 item.width = width;
                 item.height = height;
                 item.look = look;
+                item.colour = colour;
+                item.size = size;
                 record(item);
             }
             next.put(id, item);
@@ -125,14 +135,18 @@ final class GazeLayer extends View {
     private void record(Item item) {
         RecordingCanvas canvas = item.node.beginRecording(item.width, item.height);
         try {
-            paintPlate(canvas, item.width, item.height, item.look == SLIDER ? 0x40a3a9b2 : 0x559aa1aa);
+            if (item.look == THUMB) {
+                paintThumb(canvas, item);
+            } else {
+                paintPlate(canvas, item.width, item.height, item.look == SLIDER ? 0x40a3a9b2 : 0x559aa1aa);
+            }
         } finally {
             item.node.endRecording();
         }
     }
 
     private void paintPlate(Canvas canvas, int width, int height, int fill) {
-        float radius = Math.min(Math.min(width, height) * .4f, 14 * density);
+        float radius = plateRadius(width, height);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(fill);
         canvas.drawRoundRect(1, 1, width - 1, height - 1, radius, radius, paint);
@@ -140,6 +154,26 @@ final class GazeLayer extends View {
         paint.setStrokeWidth(Math.max(1f, density));
         paint.setColor(0x99e0e5eb);
         canvas.drawRoundRect(2, 2, width - 2, height - 2, radius, radius, paint);
+    }
+
+    /**
+     * The plate takes the shape Material gives the control under it, which Flutter does not tell:
+     * round for an icon button, a pill for a short button with a word on it, and slightly rounded
+     * corners for rows, cards and fields.
+     */
+    private float plateRadius(int width, int height) {
+        float shorter = Math.min(width, height), longer = Math.max(width, height);
+        if (shorter <= 64 * density && longer <= shorter * 2.6f) return shorter / 2;
+        return Math.min(shorter * .4f, 14 * density);
+    }
+
+    private void paintThumb(Canvas canvas, Item item) {
+        float x = item.width / 2f, y = item.height / 2f;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor((item.colour & 0x00ffffff) | 0x48000000);
+        canvas.drawCircle(x, y, item.size * THUMB_GLOW, paint);
+        paint.setColor(item.colour | 0xff000000);
+        canvas.drawCircle(x, y, item.size, paint);
     }
 
     @Override
