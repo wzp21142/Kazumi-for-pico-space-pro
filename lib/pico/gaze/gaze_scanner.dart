@@ -116,8 +116,10 @@ class GazeScanner {
     if (view == null) return const [];
     final scale = view.flutterView.devicePixelRatio;
     final candidates = <GazeTarget>[];
+    final selectableText = <Rect>[];
     walkScreen(view, (node, toScreen, clip) {
       if (node is! RenderBox || !node.hasSize) return;
+      if (node is RenderEditable && node.readOnly) selectableText.add(visibleBox(node, toScreen, clip));
       final look = _lookOf(node);
       if (look == null) return;
       final rect = visibleBox(node, toScreen, clip);
@@ -135,6 +137,9 @@ class GazeScanner {
       final rect = candidate.rect;
       if (rect.shortestSide < _thinnest * scale) continue;
       if (_area(rect) > screen.width * screen.height * _largestShare) continue;
+      // Text that can be selected takes taps for that, and a pinch has no use for it: a
+      // paragraph is not a button.
+      if (selectableText.any((text) => _sameBox(text, rect))) continue;
       if (!_hits(candidate.node, rect.center, view, scale) && !_reachable(candidate, view, scale)) continue;
       final target = _withTapMargin(candidate, view, scale);
       // A control and the wrapper that gives it its tap have the same box: one target is enough.
