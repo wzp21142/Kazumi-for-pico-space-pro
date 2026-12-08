@@ -29,8 +29,11 @@ abstract final class Pico {
     if (!_available) return;
     channel.setMethodCallHandler(_onCall);
     GazeScanner.instance.start();
-    // Test builds can be driven over adb. See [DebugCommands].
-    if (!kReleaseMode) await channel.invokeMethod<void>('debug.listen');
+    // Test builds can be driven from a PC. See [DebugCommands].
+    if (!kReleaseMode) {
+      DebugCommands.serve();
+      await channel.invokeMethod<void>('debug.listen');
+    }
   }
 
   /// To be awaited once the settings can be read. Sets what this fork wants different from

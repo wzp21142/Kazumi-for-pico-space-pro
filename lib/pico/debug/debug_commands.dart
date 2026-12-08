@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -34,9 +36,26 @@ import 'package:kazumi/pico/pico.dart';
 ///
 /// Places are in the view's physical pixels. Taps are made inside the app, so they cannot land in
 /// another app's window the way `adb shell input tap` can.
+///
+/// The same commands are an extension of the Dart VM service, `ext.kazumi.debug` with the
+/// parameters `method` and `arg`. PICO OS has been seen to hold broadcasts to an app back for as
+/// long as the headset stayed up after a restart; the VM service is not affected by that.
 abstract final class DebugCommands {
   static const _device = 9000;
   static int _pointers = 0;
+
+  /// Offers the commands as an extension of the Dart VM service.
+  static void serve() {
+    developer.registerExtension('ext.kazumi.debug', (_, parameters) async {
+      String answer;
+      try {
+        answer = await run(parameters['method'] ?? '', parameters['arg'] ?? '');
+      } catch (error) {
+        answer = 'error: $error';
+      }
+      return developer.ServiceExtensionResponse.result(jsonEncode({'answer': answer}));
+    });
+  }
 
   static Future<String> run(String method, String arg) async {
     switch (method) {
