@@ -15,6 +15,8 @@ const _picoSkip = Duration(seconds: 30);
 // small to read.
 const _picoNumberedIcon = 32.0;
 const _picoWord = TextStyle(color: Colors.white);
+// Upstream's menu entries are 48 pixels tall.
+const _picoChoiceHeight = 64.0;
 
 /// The player's controls on PICO.
 ///
@@ -322,6 +324,32 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
             ),
           );
         },
+      );
+}
+
+/// What upstream's menus of choices are on PICO. Eyes tell the entries of a list apart less
+/// easily than buttons in a row: an entry above or below the one meant is quickly picked instead.
+/// So there are fewer entries, and each is taller.
+///
+/// The speeds are upstream's in steps of a half instead of a quarter.
+Iterable<double> _picoSpeeds(List<double> speeds) =>
+    Pico.available ? speeds.where((speed) => speed * 2 == (speed * 2).roundToDouble()) : speeds;
+
+Widget _picoChoice(Widget entry) => Pico.available ? _PicoTallEntry(entry) : entry;
+
+class _PicoTallEntry extends StatelessWidget {
+  const _PicoTallEntry(this.entry);
+
+  final Widget entry;
+
+  @override
+  Widget build(BuildContext context) => MenuButtonTheme(
+        data: MenuButtonThemeData(
+          // Everything else stays what the menu gives its entries.
+          style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(144, _picoChoiceHeight)))
+              .merge(MenuButtonTheme.of(context).style),
+        ),
+        child: entry,
       );
 }
 

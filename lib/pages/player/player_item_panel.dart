@@ -624,11 +624,11 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
   }) =>
       [
         for (final value in values)
-          KazumiMenuItem(
+          _picoChoice(KazumiMenuItem(
             onPressed: () => onSelected(value),
             label: label(value),
             selected: selected(value),
-          ),
+          )),
       ];
 
   List<Widget> get _aspectRatioItems => _choiceItems(
@@ -639,7 +639,7 @@ class _PlayerItemPanelState extends State<PlayerItemPanel> {
       );
 
   List<Widget> get _speedItems => _choiceItems(
-        defaultPlaySpeedList,
+        _picoSpeeds(defaultPlaySpeedList),
         label: (value) => '${value}x',
         selected: (value) => value == playerController.playback.playerSpeed,
         onSelected: widget.setPlaybackSpeed,
