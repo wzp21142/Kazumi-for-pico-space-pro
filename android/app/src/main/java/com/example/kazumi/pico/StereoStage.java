@@ -9,6 +9,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
+import java.util.function.Consumer;
 
 /**
  * The stereo picture of the 3D mode: a panel of PICO's Spatial SDK that shows side-by-side frames
@@ -59,9 +60,10 @@ final class StereoStage {
      * @param pairWidth width of the side-by-side frames, twice one eye's
      * @param corner radius of the picture's corners, in the anchor's pixels
      * @param behind how far behind the window's surface the picture lies, in pixels
+     * @param misplaced told when the picture, once up, can no longer be put where it belongs
      */
-    StereoStage(Activity activity, View anchor, Rect film, int pairWidth, int pairHeight, float corner, float behind)
-            throws Exception {
+    StereoStage(Activity activity, View anchor, Rect film, int pairWidth, int pairHeight, float corner, float behind,
+            Consumer<Exception> misplaced) throws Exception {
         if (!ready()) throw new IllegalStateException("the PICO Spatial SDK did not start");
         metre = PicoViews.metresPerPixel(anchor);
         if (!(metre > 0 && metre < 1)) throw new IllegalStateException("the window's scale is unknown: " + metre);
@@ -97,7 +99,13 @@ final class StereoStage {
         view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         // The SDK centres its content in the depth of the window's volume, far in front of the
         // window. The depth is known once the view is measured, so placing follows layout.
-        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> place());
+        view.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            try {
+                place();
+            } catch (Exception e) {
+                misplaced.accept(e);
+            }
+        });
         Log.i(TAG, "3D: picture " + film.width() * metre + " x " + film.height() * metre + " m, frames "
             + pairWidth + "x" + pairHeight);
     }
@@ -116,23 +124,24 @@ final class StereoStage {
     /**
      * Puts the picture up. To be called once a pair is on its surface: a panel with nothing on it
      * shows whatever the system makes of that.
+     *
+     * @throws Exception when the picture is not where the film is afterwards. The caller must not
+     *     have Flutter leave the film's place to it then.
      */
     void show() throws Exception {
         if (up) return;
+        if (view.getWidth() == 0) throw new IllegalStateException("the stage was never laid out");
         call(view, "addEntity", panel);
         up = true;
         place();
     }
 
-    private void place() {
-        if (!up || view.getWidth() == 0) return;   // not laid out yet: this is called again when it is
-        try {
-            float volumeCentre = ((Number) call(view, "getDepthZ")).floatValue() / 2f;
-            call(call(call(panel, "getComponents"), "get", type("ecs.TransformComponent")), "setPosition",
-                make("math.Vector3", x * metre, y * metre, (-behind - volumeCentre) * metre));
-        } catch (Exception e) {
-            Log.w(TAG, "Placing the stereo picture", e);
-        }
+    /** Puts the picture where the film is. Left alone, the SDK has it far in front of the window. */
+    private void place() throws Exception {
+        if (!up || view.getWidth() == 0) return;   // not laid out again yet: this is called when it is
+        float volumeCentre = ((Number) call(view, "getDepthZ")).floatValue() / 2f;
+        call(call(call(panel, "getComponents"), "get", type("ecs.TransformComponent")), "setPosition",
+            make("math.Vector3", x * metre, y * metre, (-behind - volumeCentre) * metre));
     }
 
     /** Takes everything away. Nothing may be drawing on the picture's surface any more. */

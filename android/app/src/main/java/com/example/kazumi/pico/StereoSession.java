@@ -132,7 +132,8 @@ final class StereoSession {
         float corner = WINDOW_CORNER * Resources.getSystem().getDisplayMetrics().density;
         boolean inCorners = film.left < corner && film.top < corner
             && film.right > flutter.getWidth() - corner && film.bottom > flutter.getHeight() - corner;
-        stage = new StereoStage(activity, flutter, film, eyeWidth * 2, eyeHeight, inCorners ? corner : 0f, BEHIND);
+        stage = new StereoStage(activity, flutter, film, eyeWidth * 2, eyeHeight, inCorners ? corner : 0f, BEHIND,
+            this::fail);
         Surface surface;
         try {
             ((ViewGroup) flutter.getParent()).addView(stage.view(), 0, new ViewGroup.LayoutParams(
