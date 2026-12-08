@@ -107,9 +107,6 @@ class PicoStereo with WidgetsBindingObserver {
   String? _failure;
   bool _gone = false;
 
-  // Whether the user has been told that 3D and a sharpened picture came together.
-  bool _strainNoted = false;
-
   /// To be awaited once at start, and again whenever the Android half is new.
   Future<void> ask() async {
     try {
@@ -176,25 +173,6 @@ class PicoStereo with WidgetsBindingObserver {
       if (!identical(_session, session)) return;
     }
     showing.value = session.target;
-    await session.watchSharpening(_onSharpening);
-    // Ended meanwhile, it has stopped listening before it began.
-    if (!identical(_session, session)) await session.unwatch();
-  }
-
-  /// From the player, while 3D shows: whether the film is being sharpened (upstream's 超分辨率),
-  /// as it stands when 3D comes up and whenever it changes.
-  ///
-  /// The player sharpens every frame before 3D gets it, and both together can be more than the
-  /// headset keeps up with. Which of the two to do without is the user's to say, so they are
-  /// told, once each time the two come together, and nothing is switched off.
-  void _onSharpening(bool sharpened) {
-    if (sharpened && !_strainNoted && showing.value != null) {
-      KazumiDialog.showToast(
-        message: '3D 与超分辨率同时开启时可能存在性能压力，画面可能不流畅',
-        duration: const Duration(seconds: 1),
-      );
-    }
-    _strainNoted = sharpened;
   }
 
   /// From Android: the converter of the session numbered [run] gave up.
@@ -238,7 +216,6 @@ class PicoStereo with WidgetsBindingObserver {
         _gone = false;
         await _stop();
       }
-      if (!wanted.value) _strainNoted = false;
       final target = _target;
       final session = _session;
       if (session != null && (target != session.target || session.repointed || !await session.keepPace())) {
@@ -332,7 +309,7 @@ class PicoStereo with WidgetsBindingObserver {
     if (session == null) return;
     _session = null;
     final wasShowing = showing.value != null;
-    await session.unwatch();
+    session.unwatchOutput();
     final restored = session.moved && await session.pointPlayerBack();
     // Until the player has drawn into Flutter's texture again, the stereo picture is the better
     // thing to look at than what was left there when 3D began.
@@ -410,8 +387,6 @@ class _Session {
     required this.pace,
   });
 
-  static const _shaders = 'glsl-shaders';
-
   /// The number this run goes by, here and on Android.
   final int run;
 
@@ -442,7 +417,6 @@ class _Session {
   bool repointed = false;
 
   VoidCallback? _onRepointed;
-  bool _watchingShaders = false;
 
   NativePlayer get mpv => output.platform;
 
@@ -456,26 +430,9 @@ class _Session {
     output.wid.addListener(_onRepointed = onRepointed);
   }
 
-  /// Tells [heard] whether the player sharpens the film: once at once, and whenever that changes.
-  Future<void> watchSharpening(void Function(bool sharpened) heard) async {
-    try {
-      await mpv.observeProperty(_shaders, (list) async => heard(list.isNotEmpty));
-      _watchingShaders = true;
-    } catch (_) {
-      // The player is gone, or somebody else is listening for the same. Then nothing is heard.
-    }
-  }
-
-  Future<void> unwatch() async {
+  void unwatchOutput() {
     final onRepointed = _onRepointed;
     if (onRepointed != null) output.wid.removeListener(onRepointed);
-    if (!_watchingShaders) return;
-    _watchingShaders = false;
-    try {
-      await mpv.unobserveProperty(_shaders);
-    } catch (_) {
-      // The player is gone, and its listeners with it.
-    }
   }
 
   /// Whether the player has drawn the film's picture where it draws now: it is not on its way

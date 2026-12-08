@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:kazumi/bean/settings/settings_detail_scaffold.dart';
 import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
+import 'package:kazumi/pico/pico.dart';
+import 'package:kazumi/pico/player/pico_super_resolution.dart';
 import 'package:kazumi/services/storage/storage.dart';
 import 'package:kazumi/bean/settings/settings_list.dart';
 
@@ -37,6 +39,8 @@ class _SuperResolutionSettingsState extends State<SuperResolutionSettings> {
       title: const Text('超分辨率'),
       body: SettingsList(
         sections: [
+          // On PICO it is switched on and off in the player, and only the level is chosen here.
+          if (Pico.available) const PicoSuperResolutionLevel() else
           SettingsRadioSection<SuperResolutionMode>(
             title: Text('档位'),
             bottomInfo: SuperResolutionShader.selectable ? null : hint,

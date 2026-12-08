@@ -40,6 +40,8 @@ import 'package:kazumi/services/player/timed_shutdown_service.dart';
 import 'package:kazumi/utils/device.dart';
 import 'package:kazumi/services/platform/player_menu_service.dart';
 import 'package:kazumi/services/platform/tray_service.dart';
+import 'package:kazumi/pico/pico.dart';
+import 'package:kazumi/pico/player/pico_super_resolution.dart';
 import 'package:kazumi/pico/player/pico_swipe_guard.dart';
 
 class PlayerItem extends StatefulWidget {
@@ -885,6 +887,9 @@ class _PlayerItemState extends State<PlayerItem>
         return;
       }
     }
+
+    // On PICO the button switches, and what it switches on is chosen in the settings.
+    if (Pico.available) return PicoSuperResolution.toggle(playerController);
 
     final selection = await KazumiDialog.show<SuperResolutionSelection>(
       builder: (context) => SuperResolutionDialog(
