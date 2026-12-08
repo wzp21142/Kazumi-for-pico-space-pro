@@ -189,7 +189,10 @@ class PicoStereo with WidgetsBindingObserver {
   /// told, once each time the two come together, and nothing is switched off.
   void _onSharpening(bool sharpened) {
     if (sharpened && !_strainNoted && showing.value != null) {
-      KazumiDialog.showToast(message: '3D 与超分辨率同时开启，画面可能不流畅', duration: const Duration(seconds: 1));
+      KazumiDialog.showToast(
+        message: '3D 与超分辨率同时开启时可能存在性能压力，画面可能不流畅',
+        duration: const Duration(seconds: 1),
+      );
     }
     _strainNoted = sharpened;
   }
