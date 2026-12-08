@@ -119,7 +119,9 @@ class _PicoSeekBarState extends State<PicoSeekBar> {
     // Both labels take the width of the film's length, the longer one, so that the line stays
     // put while the time played counts up.
     final total = durationToString(widget.total);
-    final inset = _layout(total, textScaler).width + _labelGap;
+    final label = _layout(total, textScaler);
+    final inset = label.width + _labelGap;
+    label.dispose();
     final held = _held;
     final fraction = held ?? _fractionOf(widget.progress);
     final position = durationToString(held == null ? widget.progress : _timeAt(held));
