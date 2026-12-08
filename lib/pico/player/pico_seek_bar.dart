@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:kazumi/pico/gaze/gaze_region.dart';
 import 'package:kazumi/pico/pico_tuning.dart';
+import 'package:kazumi/pico/player/pico_control_style.dart';
 import 'package:kazumi/utils/format.dart';
 
 const _rowHeight = 44.0;
@@ -112,10 +113,7 @@ class _PicoSeekBarState extends State<PicoSeekBar> {
   @override
   Widget build(BuildContext context) {
     final textScaler = MediaQuery.textScalerOf(context);
-    // The bar sits on a dark plate whatever the theme, so it takes the lighter of the theme's
-    // two primary colours: the dark theme's own, the light theme's inverse.
-    final scheme = Theme.of(context).colorScheme;
-    final colour = scheme.brightness == Brightness.dark ? scheme.primary : scheme.inversePrimary;
+    final colour = picoAccent(context);
     final grabWidth = PicoTuning.seekGrabWidth;
     // Both labels take the width of the film's length, the longer one, so that the line stays
     // put while the time played counts up.

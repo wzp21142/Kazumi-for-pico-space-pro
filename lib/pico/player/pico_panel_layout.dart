@@ -197,8 +197,15 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
 
   /// Danmaku and the sharper picture on the left, transport in the middle, the opening skip, the
   /// speed and the picture's shape on the right.
+  ///
+  /// What is switched on, or set to something other than usual, shows in the theme's colour, as
+  /// upstream's danmaku button does: a sharper picture, a speed other than 1, a picture that is
+  /// not shown in its own shape.
   Widget _picoButtons(Widget nextEpisode) {
     final playing = playerController.playback.playing;
+    final speed = playerController.playback.playerSpeed;
+    final sharper = playerController.playback.superResolutionMode != SuperResolutionMode.off;
+    final reshaped = playerController.panel.aspectRatioMode != PlayerAspectRatio.automatic;
     final row = Stack(
       alignment: Alignment.center,
       children: [
@@ -211,18 +218,18 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
               TextButton(onPressed: textFieldFocus.requestFocus, child: const Text('发弹幕', style: _picoWord)),
             ],
             // Upstream writes 超分辨率. Two characters leave room before the previous-episode button.
-            TextButton(onPressed: widget.showSuperResolutionDialog, child: const Text('超分', style: _picoWord)),
+            TextButton(
+              onPressed: widget.showSuperResolutionDialog,
+              child: Text('超分', style: picoControlWord(context, lit: sharper)),
+            ),
             const Spacer(),
             _forwardButton(iconSize: _picoNumberedIcon),
             _menuButton(
-              child: Text(
-                playerController.playback.playerSpeed == 1 ? '倍速' : '${playerController.playback.playerSpeed}x',
-                style: _picoWord,
-              ),
+              child: Text(speed == 1 ? '倍速' : '${speed}x', style: picoControlWord(context, lit: speed != 1)),
               items: _speedItems,
             ),
             _menuButton(
-              child: const Icon(Icons.aspect_ratio_rounded, color: Colors.white),
+              child: Icon(Icons.aspect_ratio_rounded, color: picoControlColour(context, lit: reshaped)),
               tooltip: '视频比例',
               items: _aspectRatioItems,
             ),
