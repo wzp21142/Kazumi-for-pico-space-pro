@@ -4,6 +4,7 @@ import android.graphics.RenderNode;
 import android.os.Build;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import androidx.annotation.RequiresApi;
 import java.lang.reflect.Method;
 import java.util.Collections;
@@ -17,7 +18,7 @@ import java.util.List;
  */
 final class PicoViews {
     private static final String TAG = "KazumiPico";
-    private static Method collision, effects, flags, composeHost;
+    private static Method collision, effects, flags, composeHost, pxToMetre;
     private static List<?> fadeIn;
     private static int clickable;
     private static boolean ready;
@@ -39,8 +40,11 @@ final class PicoViews {
             clickable = Class.forName("android.view.ViewExtraInfo").getField("FLAG_CLICKABLE").getInt(null);
             composeHost = view.getMethod("setIsAndroidComposeView", View.class, boolean.class);
             ready = true;
+            // Only the 3D mode needs this one; without it everything else still works.
+            pxToMetre = view.getMethod("pxToMeterWithScale", View.class, float.class);
         } catch (ReflectiveOperationException | LinkageError e) {
-            Log.i(TAG, "Not PICO OS 6, the PICO additions stay off: " + e);
+            if (ready) Log.i(TAG, "The window's scale is not told here, 3D stays off: " + e);
+            else Log.i(TAG, "Not PICO OS 6, the PICO additions stay off: " + e);
         }
     }
 
@@ -72,5 +76,32 @@ final class PicoViews {
         } catch (ReflectiveOperationException e) {
             Log.w(TAG, "Marking the gaze layer", e);
         }
+    }
+
+    /** Whether the system tells how large the window is in the room, which the 3D mode goes by. */
+    static boolean canMeasure() {
+        return pxToMetre != null;
+    }
+
+    /** The physical size of one of the window's pixels, in metres, or 0 when the system does not say. */
+    static float metresPerPixel(View view) {
+        if (pxToMetre == null) return 0f;
+        try {
+            return (Float) pxToMetre.invoke(null, view, 1f);
+        } catch (ReflectiveOperationException e) {
+            return 0f;
+        }
+    }
+
+    /** The first view of a kind in {@code root} and below, or null. */
+    static <T extends View> T find(View root, Class<T> kind) {
+        if (kind.isInstance(root)) return kind.cast(root);
+        if (!(root instanceof ViewGroup)) return null;
+        ViewGroup group = (ViewGroup) root;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            T found = find(group.getChildAt(i), kind);
+            if (found != null) return found;
+        }
+        return null;
     }
 }

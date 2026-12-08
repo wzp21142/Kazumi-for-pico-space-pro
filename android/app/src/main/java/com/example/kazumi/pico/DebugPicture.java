@@ -18,7 +18,8 @@ import java.io.IOException;
 /**
  * Test builds only: saves what Flutter has drawn as a PNG, flat and at full size, so that a layout
  * can be looked at from a PC. The headset's own screenshot shows the window at an angle in the room.
- * The gaze highlights are another view and are not in the picture.
+ * The gaze highlights are another view and are not in the picture. Nor is the film in 3D, whose
+ * place Flutter leaves empty.
  */
 @RequiresApi(Build.VERSION_CODES.O)
 final class DebugPicture {

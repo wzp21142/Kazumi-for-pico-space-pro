@@ -62,11 +62,21 @@
             android:value="2" />
         <!-- PICO OS 6: this is a spatial app. Other systems ignore it. -->
         <meta-data android:name="pico.spatial.isspatial" android:value="1" />
+        <!-- PICO OS 6: starts what the 3D mode needs together with the process. It holds no data. -->
+        <provider
+            android:name=".pico.PicoStartup"
+            android:authorities="${applicationId}.pico.startup"
+            android:exported="false" />
+        <!-- The 3D converter comes with PICO's video player and runs on these libraries of the headset. -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <uses-native-library android:name="libcdsprpc.so" android:required="false" />
+        <uses-native-library android:name="libQnnHtpV81Stub.so" android:required="false" />
         <!-- flutter_foreground_task service -->
         <service
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
+
         <!-- audio_service -->
         <service
             android:name="com.ryanheise.audioservice.AudioService"
@@ -111,5 +121,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- PICO's video player, whose 2D-to-3D converter the 3D mode borrows. -->
+        <package android:name="com.picoxr.videoplayer" />
     </queries>
 </manifest>
