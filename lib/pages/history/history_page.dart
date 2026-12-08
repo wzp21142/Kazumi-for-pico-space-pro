@@ -94,12 +94,15 @@ class _HistoryPageState extends State<HistoryPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Observer(builder: (context) {
-      final entries = widget.controller.histories.toList();
+    // Built without reading the list while covered, which is meant and not worth a warning.
+    return Observer(warnWhenNoObservables: false, builder: (context) {
       // The player notes where it is in the history every second, and every note makes the list
       // anew. A page under the player is seen by nobody, and laying it out again each time
-      // holds the player's own frames up. Tickers are off exactly while a page is covered.
+      // holds the player's own frames up. So while it is covered it stays as it was built and
+      // does not look at the list, which also ends its being told of every change. Tickers are
+      // off exactly while a page is covered, and their coming on again builds it with the list.
       if (!TickerMode.of(context) && _built != null) return _built!;
+      final entries = widget.controller.histories.toList();
       return _built = PopScope(
         canPop: !_editing,
         onPopInvokedWithResult: (didPop, result) {
