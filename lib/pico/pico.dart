@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:kazumi/pages/player/controller/player_super_resolution.dart';
 import 'package:kazumi/pico/debug/debug_commands.dart';
 import 'package:kazumi/pico/gaze/gaze_scanner.dart';
 import 'package:kazumi/pico/stereo/pico_stereo.dart';
@@ -46,6 +47,16 @@ abstract final class Pico {
     // in a headset.
     if (await channel.invokeMethod<bool>('once', 'dark theme') ?? false) {
       await GStorage.putSetting(SettingsKeys.themeMode, 'dark');
+    }
+    // Upstream sharpens the picture (超分辨率) with Anime4K's fragment shaders unless the user
+    // picks its compute shaders, which not every Android device can run. This headset can, and
+    // they draw the same picture with far less work. Measured on a film of 1080 lines and 24
+    // frames a second, fragment against compute: at double speed the player dropped 110 frames
+    // in 12 s against none; in 3D at double speed the stereo picture got 7 new frames a second
+    // against 24; with the larger models of 质量档 at normal speed the player dropped 68 frames
+    // in 12 s against none. One frame drawn both ways differed by 0.015 of 255 on average.
+    if (await channel.invokeMethod<bool>('once', 'compute shaders') ?? false) {
+      await GStorage.putSetting(SettingsKeys.superResolutionShader, SuperResolutionShader.compute.storageValue);
     }
   }
 
