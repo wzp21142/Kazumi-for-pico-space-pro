@@ -450,9 +450,11 @@ class _Session {
   /// third of its frames.
   ///
   /// Every conversion is work for the graphics processor, which the system needs as well for
-  /// putting the window on the display. When that comes late, what moves in the window hitches.
-  /// Measured at double speed on a film of 24 frames a second with all 48 converted: 3.1 hitches
-  /// a second in the danmaku, against 0.6 at normal speed.
+  /// putting the window on the display. With all 48 frames a second of a film at double speed
+  /// converted, the window's picture stood still for a display frame about three times as often
+  /// as at normal speed with its 24 (3.1 against 1.1 times a second, counted the same way on
+  /// the same build). With the limit, the converter gets its 24 a second at double speed and the
+  /// player drops nothing. Double speed with and without the limit was not measured side by side.
   static double paceOf(double filmRate, Player player) => filmRate * math.min(1, player.state.rate);
 
   /// Tells Android when the film is played at another speed than before. Answers false when

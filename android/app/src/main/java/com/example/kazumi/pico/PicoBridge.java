@@ -174,6 +174,8 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
      */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private void startStereo(MethodCall call, MethodChannel.Result result) {
+        // What an earlier session still has to free is freed before this one starts anything:
+        // sessions do both on the one worker thread, in the order they were asked.
         stopStereo(null);
         try {
             int run = number(call, "run");
