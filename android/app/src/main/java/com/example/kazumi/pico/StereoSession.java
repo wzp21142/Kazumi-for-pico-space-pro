@@ -74,6 +74,14 @@ final class StereoSession {
 
     private static final long FIRST_FRAME_TIMEOUT_MS = 7500;
     private static final int MAX_FRAMES_IN_FLIGHT = 6;
+
+    /**
+     * How long the converter may go without finishing a frame while frames keep coming to it.
+     * After that it has stopped, whatever it says, and the film is better off in 2D than behind
+     * a picture that stands still. Frames further apart than {@link #ARRIVAL_GAP_NS} are not
+     * "coming": the film is paused or waiting for more of itself.
+     */
+    private static final long STALL_NS = 5_000_000_000L, ARRIVAL_GAP_NS = 1_000_000_000L;
     private static final Handler worker;
     private static final ArrayList<StereoSession> abandoned = new ArrayList<>();
 
@@ -95,12 +103,16 @@ final class StereoSession {
     private final Surface picture;
     private final Mono2Stereo converter = new Mono2Stereo();
     private final ConcurrentHashMap<Integer, Image> inFlight = new ConcurrentHashMap<>();
-    private final AtomicBoolean firstFrame = new AtomicBoolean();
+    private final AtomicBoolean firstFrame = new AtomicBoolean(), failed = new AtomicBoolean();
     private volatile boolean closed;
+    private volatile boolean deaf;   // test builds: the converter's answers are not heard
     private volatile int completed = -1;
     private ImageReader frames;
     private long window;
     private long nextFrameTime;
+    // Worker thread: when a frame last came, and since when frames have come without one finished.
+    private long lastArrival, starvedSince;
+    private int seenCompleted = -1;
     // Counted on the worker thread and read on the UI thread, for the log and the debug command.
     private volatile int submitted, early, dropped;
 
@@ -233,6 +245,11 @@ final class StereoSession {
             if (image == null) return;
             float rate = this.rate;
             long now = SystemClock.elapsedRealtimeNanos(), period = Math.round(1_000_000_000d / rate);
+            if (starved(now)) {
+                image.close();
+                fail(new IllegalStateException("the converter has stopped finishing frames"));
+                return;
+            }
             // Decoders deliver neighbouring frames in bursts, more so at high rates:
             // allow that much jitter while holding the sustained rate.
             long tolerance = rate >= 50 ? period * 5 / 4 : Math.min(11_000_000L, period * 45 / 100);
@@ -264,6 +281,21 @@ final class StereoSession {
         }
     }
 
+    /**
+     * Whether frames have been coming for {@link #STALL_NS} without the converter finishing one:
+     * because it no longer answers and holds all it may hold, or takes none, or for a reason
+     * nobody has seen yet. Worker thread, once for every frame that comes.
+     */
+    private boolean starved(long now) {
+        int done = completed;
+        if (done != seenCompleted || now - lastArrival > ARRIVAL_GAP_NS) {
+            seenCompleted = done;
+            starvedSince = now;
+        }
+        lastArrival = now;
+        return now - starvedSince > STALL_NS;
+    }
+
     private static String describe(Image image, float rate) throws Exception {
         Rect crop = image.getCropRect();
         JSONObject data = new JSONObject()
@@ -283,6 +315,7 @@ final class StereoSession {
 
     /** Called by the converter, on a thread of its own, when a frame's pair is on the picture's surface. */
     private void frameDone(int id) {
+        if (deaf) return;
         release(id);
         completed = id;
         if (firstFrame.compareAndSet(false, true)) {
@@ -305,11 +338,18 @@ final class StereoSession {
         if (image != null) image.close();
     }
 
+    /** Reports that 3D cannot go on. Once: what goes wrong after that is the same failure. */
     private void fail(Throwable cause) {
+        if (!failed.compareAndSet(false, true)) return;
         Log.w(TAG, "3D playback", cause);
         ui.post(() -> {
             if (!closed) listener.failed(String.valueOf(cause));
         });
+    }
+
+    /** Test builds: from now on, behaves as if the converter had stopped answering. */
+    void stopHearing() {
+        deaf = true;
     }
 
     /** What the converter has done so far, for measuring. */

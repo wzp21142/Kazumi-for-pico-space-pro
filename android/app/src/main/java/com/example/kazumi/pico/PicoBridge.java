@@ -110,6 +110,7 @@ public final class PicoBridge implements MethodChannel.MethodCallHandler {
                 DebugPicture.save(activity, (String) call.arguments, result);
                 break;
             case "debug.stereo":
+                if (stereo != null && "stall".equals(call.arguments)) stereo.stopHearing();
                 result.success(stereo == null ? "no 3D session" : stereo.counts());
                 break;
             case "scale.get":

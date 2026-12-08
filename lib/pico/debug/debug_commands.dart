@@ -35,8 +35,10 @@ import 'package:media_kit/media_kit.dart';
 ///                            builds what is on screen anew with it
 ///     scale [NUMBER]         how many times Material's size everything is drawn; with a number,
 ///                            changes it and builds the window anew
-///     stereo [on|off|fail]   the 3D mode: its switch, what it shows, what the converter has done;
-///                            fail has it give up the way a converter that broke would
+///     stereo [on|off|fail|stall]
+///                            the 3D mode: its switch, what it shows, what the converter has done;
+///                            fail has it give up the way a converter that broke would, stall
+///                            has the converter's answers go unheard from then on
 ///     mpv NAME...            properties of the player whose film is on screen, by mpv's names
 ///                            for them; NAME=VALUE sets one
 ///
@@ -115,7 +117,9 @@ abstract final class DebugCommands {
         if (arg == 'on' || arg == 'off') stereo.wanted.value = arg == 'on';
         // What the converter giving up in the middle of a film leads to.
         if (arg == 'fail') stereo.debugFail();
-        return '${stereo.describe()}\n${await Pico.channel.invokeMethod<String>('debug.stereo')}';
+        // "stall": what a converter that stops answering in the middle of a film leads to.
+        final counts = await Pico.channel.invokeMethod<String>('debug.stereo', arg == 'stall' ? arg : null);
+        return '${stereo.describe()}\n$counts';
       case 'mpv':
         final mpv = PicoStereo.instance.player?.platform;
         if (mpv is! NativePlayer) return 'no film is on screen';
