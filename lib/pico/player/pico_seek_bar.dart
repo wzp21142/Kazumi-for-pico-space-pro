@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:kazumi/pico/gaze/gaze_region.dart';
 import 'package:kazumi/pico/pico_tuning.dart';
 import 'package:kazumi/pico/player/pico_control_style.dart';
+import 'package:kazumi/pico/stereo/pico_stereo.dart';
 import 'package:kazumi/utils/format.dart';
 
 const _rowHeight = 44.0;
@@ -262,7 +263,9 @@ class _TimeBubble extends StatelessWidget {
 }
 
 class _SeekBarPainter extends CustomPainter {
-  const _SeekBarPainter({
+  // Painted anew when the stereo picture comes or goes behind the plate the bar is on, which
+  // changes how see-through white looks there.
+  _SeekBarPainter({
     required this.line,
     required this.fraction,
     required this.buffered,
@@ -271,7 +274,7 @@ class _SeekBarPainter extends CustomPainter {
     required this.textScaler,
     required this.position,
     required this.total,
-  });
+  }) : super(repaint: PicoStereo.instance.showing);
 
   final _Line line;
   final double fraction;
@@ -299,7 +302,7 @@ class _SeekBarPainter extends CustomPainter {
     void drawLine(double to, Color lineColour) => canvas.drawLine(
         Offset(line.start, centreY), Offset(line.xAt(to), centreY), stroke..color = lineColour);
     // The film's colours are behind the bar, so what is not played yet is white, not tinted.
-    final unplayed = Colors.white.withValues(alpha: 0.22);
+    final unplayed = Colors.white.withValues(alpha: PicoPlate.white(0.22));
     drawLine(1, unplayed);
     drawLine(buffered, unplayed);
     drawLine(fraction, colour);

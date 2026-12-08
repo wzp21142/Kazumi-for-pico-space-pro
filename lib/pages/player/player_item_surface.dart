@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:kazumi/pages/player/player_controller.dart';
+import 'package:kazumi/pico/stereo/stereo_video.dart';
 
 class PlayerItemSurface extends StatefulWidget {
   const PlayerItemSurface({
@@ -63,11 +64,11 @@ class _PlayerItemSurfaceState extends State<PlayerItemSurface> {
 
       final frameAspectRatio = aspectRatioMode.frameAspectRatio;
       if (frameAspectRatio == null) {
-        return video;
+        return picoStereoVideo(video);
       }
       return AspectRatio(
         aspectRatio: frameAspectRatio,
-        child: video,
+        child: picoStereoVideo(video),
       );
     });
   }

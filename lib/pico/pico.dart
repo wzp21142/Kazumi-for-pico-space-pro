@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:kazumi/pico/debug/debug_commands.dart';
 import 'package:kazumi/pico/gaze/gaze_scanner.dart';
+import 'package:kazumi/pico/stereo/pico_stereo.dart';
 import 'package:kazumi/services/storage/storage.dart';
 
 export 'package:kazumi/pico/pico_tuning.dart';
@@ -29,6 +30,7 @@ abstract final class Pico {
     if (!_available) return;
     channel.setMethodCallHandler(_onCall);
     GazeScanner.instance.start();
+    await PicoStereo.instance.ask();
     // Test builds can be driven from a PC. See [DebugCommands].
     if (!kReleaseMode) {
       DebugCommands.serve();
@@ -53,7 +55,17 @@ abstract final class Pico {
       // the Android half that comes with the next window starts out knowing nothing.
       case 'attached':
         GazeScanner.instance.resend();
+        // What the old window showed in 3D went with it.
+        PicoStereo.instance.onGone();
+        await PicoStereo.instance.ask();
         if (!kReleaseMode) await channel.invokeMethod<void>('debug.listen');
+        return null;
+      case 'stereo.showing':
+        PicoStereo.instance.onShowing(call.arguments as int);
+        return null;
+      case 'stereo.failed':
+        final report = (call.arguments as Map).cast<String, Object?>();
+        PicoStereo.instance.onFailed(report['run']! as int, '${report['why']}');
         return null;
       case 'debug' when !kReleaseMode:
         final command = (call.arguments as Map).cast<String, String?>();

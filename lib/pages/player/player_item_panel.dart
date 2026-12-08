@@ -34,6 +34,7 @@ import 'package:kazumi/pico/pico.dart';
 import 'package:kazumi/pico/player/pico_control_style.dart';
 import 'package:kazumi/pico/player/pico_seek_bar.dart';
 import 'package:kazumi/pico/player/pico_swipe_guard.dart';
+import 'package:kazumi/pico/stereo/stereo_switch.dart';
 
 part 'package:kazumi/pico/player/pico_panel_layout.dart';
 

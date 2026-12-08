@@ -5,7 +5,6 @@ part of 'package:kazumi/pages/player/player_item_panel.dart';
 // a fingertip does, and with twelve of them in the panel this is what the window's width allows.
 const _picoScale = 7 / 6;
 const _picoGap = 8.0;
-const _picoIslandEdge = Color(0x1affffff);
 const _picoEdgeGap = 14.0;
 const _picoPanelWidth = 884.0;
 const _picoPanelPadding = EdgeInsets.fromLTRB(22, 10, 22, 8);
@@ -25,7 +24,7 @@ const _picoChoiceHeight = 64.0;
 /// on separate dark islands with room between them, and the progress bar keeps its distance from
 /// the buttons under it:
 ///
-///     ( <  Title   )                                        ( 选集 | collect  more )
+///     ( <  Title   )                                   ( 3D  选集 | collect  more )
 ///     (    Episode )
 ///                                                                         ( screenshot )
 ///                                                                         (    lock    )
@@ -89,6 +88,8 @@ extension _PicoPanelLayout on _PlayerItemPanelState {
                 mainAxisSize: MainAxisSize.min,
                 spacing: _picoGap,
                 children: [
+                  // Takes no room where 3D cannot be had.
+                  const PicoStereoSwitch(),
                   if (widget.onToggleSidePanel != null) ...[
                     TextButton(onPressed: widget.onToggleSidePanel, child: const Text('选集', style: _picoWord)),
                     const _PicoRule(),
@@ -424,12 +425,8 @@ class _PicoIslandState extends State<_PicoIsland> {
         onPointerUp: (_) => _release(),
         onPointerCancel: (_) => _release(),
         child: PicoIslandArea(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Color.fromRGBO(20, 21, 26, PicoTuning.islandOpacity),
-              border: Border.all(color: _picoIslandEdge),
-              borderRadius: BorderRadius.circular(widget.corner),
-            ),
+          child: PicoPlate(
+            corner: widget.corner,
             child: Padding(padding: widget.padding, child: widget.child),
           ),
         ),

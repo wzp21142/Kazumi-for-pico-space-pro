@@ -11,6 +11,8 @@ import 'package:kazumi/navigation.dart';
 import 'package:kazumi/pico/gaze/gaze_scanner.dart';
 import 'package:kazumi/pico/gaze/screen_walk.dart';
 import 'package:kazumi/pico/pico.dart';
+import 'package:kazumi/pico/stereo/pico_stereo.dart';
+import 'package:media_kit/media_kit.dart';
 
 /// Test builds only: commands that drive and inspect the app from a PC, with nobody wearing the
 /// headset. Release builds do not contain them.
@@ -33,6 +35,10 @@ import 'package:kazumi/pico/pico.dart';
 ///                            builds what is on screen anew with it
 ///     scale [NUMBER]         how many times Material's size everything is drawn; with a number,
 ///                            changes it and builds the window anew
+///     stereo [on|off|fail]   the 3D mode: its switch, what it shows, what the converter has done;
+///                            fail has it give up the way a converter that broke would
+///     mpv NAME...            properties of the player whose film is on screen, by mpv's names
+///                            for them; NAME=VALUE sets one
 ///
 /// Places are in the view's physical pixels. Taps are made inside the app, so they cannot land in
 /// another app's window the way `adb shell input tap` can.
@@ -104,6 +110,20 @@ abstract final class DebugCommands {
         if (scale == null) return 'scale ${await Pico.channel.invokeMethod<double>('scale.get')}';
         await Pico.channel.invokeMethod<void>('scale.set', scale);
         return 'scale set to $scale; the window is being built anew';
+      case 'stereo':
+        final stereo = PicoStereo.instance;
+        if (arg == 'on' || arg == 'off') stereo.wanted.value = arg == 'on';
+        // What the converter giving up in the middle of a film leads to.
+        if (arg == 'fail') stereo.debugFail();
+        return '${stereo.describe()}\n${await Pico.channel.invokeMethod<String>('debug.stereo')}';
+      case 'mpv':
+        final mpv = PicoStereo.instance.player?.platform;
+        if (mpv is! NativePlayer) return 'no film is on screen';
+        final parts = arg.split('=');
+        if (parts.length == 2) await mpv.setProperty(parts[0].trim(), parts[1].trim());
+        // Several names, separated by blanks, are answered one a line.
+        final names = parts.first.trim().split(RegExp(r'\s+'));
+        return [for (final name in names) '$name=${await mpv.getProperty(name)}'].join('\n');
       default:
         return 'unknown method "$method"';
     }
