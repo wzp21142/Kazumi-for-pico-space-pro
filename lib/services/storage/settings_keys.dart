@@ -1,3 +1,4 @@
+import 'package:kazumi/pico/pico.dart';
 import 'package:kazumi/services/player/syncplay_endpoint.dart';
 import 'package:kazumi/utils/device.dart';
 
@@ -413,8 +414,16 @@ class SettingsKeys {
     1,
     group: SettingGroup.player,
   );
-  static const superResolutionShader = SettingKey<int>(
+  /// On PICO the compute shaders (2): see PicoSuperResolution.
+  static final superResolutionShader = SettingKey<int>(
     'superResolutionShader',
+    1,
+    group: SettingGroup.player,
+    defaultResolver: (_) => Pico.available ? 2 : 1,
+  );
+  /// PICO only: the level that the player's switch turns on. 1, "off", until one is chosen.
+  static const picoSuperResolutionLevel = SettingKey<int>(
+    'picoSuperResolutionLevel',
     1,
     group: SettingGroup.player,
   );
@@ -656,6 +665,7 @@ class SettingsKeys {
     androidAutoEnterPIP,
     defaultSuperResolutionMode,
     superResolutionShader,
+    picoSuperResolutionLevel,
     playerDisableAnimations,
     playerLogLevel,
     timelineNotShowAbandonedBangumis,

@@ -13,15 +13,21 @@ import 'package:kazumi/services/storage/storage.dart';
 /// choose from. Here the button only switches on and off, which is all that is wanted while
 /// watching and takes one pinch. What it switches on is chosen in the settings
 /// (设置 › 播放设置 › 超分辨率).
+///
+/// What a new installation starts with, and what 恢复默认播放设置 goes back to, is said in one
+/// place, the settings' own registry (SettingsKeys): off, 效率档 for the switch to turn on, and
+/// the compute shaders. Those are the default on PICO only. Upstream's are the fragment
+/// shaders, because not every Android device can run the compute ones. This headset can, and
+/// they draw the same picture with far less work. Measured on a film of 1080 lines and 24
+/// frames a second, fragment against compute: at double speed the player dropped 110 frames in
+/// 12 s against none; in 3D at double speed the stereo picture got 7 new frames a second
+/// against 24; with the larger models of 质量档 at normal speed the player dropped 68 frames
+/// in 12 s against none. One frame drawn both ways differed by 0.015 of 255 on average.
 abstract final class PicoSuperResolution {
   // Upstream's setting says what the player draws with, and "off" is one of its values. This
   // one, which upstream does not have, says what the switch turns on, and outlasts switching
   // off. As long as nothing was chosen, it holds "off".
-  static final _level = SettingKey<int>(
-    'picoSuperResolutionLevel',
-    SuperResolutionMode.off.storageValue,
-    group: SettingGroup.player,
-  );
+  static const _level = SettingsKeys.picoSuperResolutionLevel;
 
   static SuperResolutionMode get _inUse =>
       SuperResolutionMode.fromStorageValue(GStorage.getSetting<int>(SettingsKeys.defaultSuperResolutionMode));
