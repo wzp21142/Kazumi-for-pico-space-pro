@@ -89,11 +89,18 @@ class _HistoryPageState extends State<HistoryPage> {
     }
   }
 
+  // What the page was built as last. It stays that for as long as another page covers it.
+  Widget? _built;
+
   @override
   Widget build(BuildContext context) {
     return Observer(builder: (context) {
       final entries = widget.controller.histories.toList();
-      return PopScope(
+      // The player notes where it is in the history every second, and every note makes the list
+      // anew. A page under the player is seen by nobody, and laying it out again each time
+      // holds the player's own frames up. Tickers are off exactly while a page is covered.
+      if (!TickerMode.of(context) && _built != null) return _built!;
+      return _built = PopScope(
         canPop: !_editing,
         onPopInvokedWithResult: (didPop, result) {
           if (!didPop && _editing) {
