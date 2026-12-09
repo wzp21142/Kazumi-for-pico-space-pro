@@ -12,6 +12,7 @@ import 'package:kazumi/pico/gaze/gaze_scanner.dart';
 import 'package:kazumi/pico/gaze/screen_walk.dart';
 import 'package:kazumi/pico/pico.dart';
 import 'package:kazumi/pico/stereo/pico_stereo.dart';
+import 'package:kazumi/services/storage/storage.dart';
 import 'package:media_kit/media_kit.dart';
 
 /// Test builds only: commands that drive and inspect the app from a PC, with nobody wearing the
@@ -41,6 +42,8 @@ import 'package:media_kit/media_kit.dart';
 ///                            has the converter's answers go unheard from then on
 ///     mpv NAME...            properties of the player whose film is on screen, by mpv's names
 ///                            for them; NAME=VALUE sets one
+///     settings TEXT          the app's settings whose names contain TEXT: what is stored for
+///                            each, and what it is without that or after a reset
 ///
 /// Places are in the view's physical pixels. Taps are made inside the app, so they cannot land in
 /// another app's window the way `adb shell input tap` can.
@@ -128,6 +131,15 @@ abstract final class DebugCommands {
         // Several names, separated by blanks, are answered one a line.
         final names = parts.first.trim().split(RegExp(r'\s+'));
         return [for (final name in names) '$name=${await mpv.getProperty(name)}'].join('\n');
+      case 'settings':
+        final wanted = arg.toLowerCase();
+        return [
+          for (final key in SettingsKeys.all)
+            if (key.name.toLowerCase().contains(wanted))
+              // Read as "any value": nothing stored comes back as null, not as the default.
+              '${key.name} (${key.group.name}): stored ${GStorage.getSetting<Object?>(key)}, '
+                  'default ${key.resolveDefault(const SettingContext())}',
+        ].join('\n');
       default:
         return 'unknown method "$method"';
     }
