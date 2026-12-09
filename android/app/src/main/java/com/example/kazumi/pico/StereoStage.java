@@ -125,20 +125,26 @@ final class StereoStage {
      * Puts the picture up. To be called once a pair is on its surface: a panel with nothing on it
      * shows whatever the system makes of that.
      *
-     * @throws Exception when the picture is not where the film is afterwards. The caller must not
+     * @throws Exception when the picture cannot be put where the film is. The caller must not
      *     have Flutter leave the film's place to it then.
      */
     void show() throws Exception {
         if (up) return;
-        if (view.getWidth() == 0) throw new IllegalStateException("the stage was never laid out");
         call(view, "addEntity", panel);
         up = true;
         place();
     }
 
-    /** Puts the picture where the film is. Left alone, the SDK has it far in front of the window. */
+    /**
+     * Puts the picture where the film is. Left alone, the SDK has it far in front of the window.
+     *
+     * Where the film is in depth is known once the view is laid out. A view in a window that is
+     * being drawn is laid out before a session hears of its first frame. One that is not yet
+     * belongs to a window nobody sees just now, and is placed by the layout that comes when
+     * somebody does.
+     */
     private void place() throws Exception {
-        if (!up || view.getWidth() == 0) return;   // not laid out again yet: this is called when it is
+        if (!up || view.getWidth() == 0) return;
         float volumeCentre = ((Number) call(view, "getDepthZ")).floatValue() / 2f;
         call(call(call(panel, "getComponents"), "get", type("ecs.TransformComponent")), "setPosition",
             make("math.Vector3", x * metre, y * metre, (-behind - volumeCentre) * metre));
