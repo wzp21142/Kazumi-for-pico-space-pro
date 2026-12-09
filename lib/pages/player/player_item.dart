@@ -41,6 +41,7 @@ import 'package:kazumi/utils/device.dart';
 import 'package:kazumi/services/platform/player_menu_service.dart';
 import 'package:kazumi/services/platform/tray_service.dart';
 import 'package:kazumi/pico/pico.dart';
+import 'package:kazumi/pico/player/pico_danmaku_layer.dart';
 import 'package:kazumi/pico/player/pico_super_resolution.dart';
 import 'package:kazumi/pico/player/pico_swipe_guard.dart';
 
@@ -1443,7 +1444,7 @@ class _PlayerItemState extends State<PlayerItem>
                       ),
                     ),
                     Positioned.fill(
-                      child: DanmakuScreen(
+                      child: picoDanmakuLayer(DanmakuScreen(
                         key: _danmuKey,
                         createdController: (DanmakuController e) {
                           playerController.danmaku.canvasController = e;
@@ -1468,7 +1469,7 @@ class _PlayerItemState extends State<PlayerItem>
                               ? null
                               : customAppFontFamily,
                         ),
-                      ),
+                      )),
                     ),
                     Positioned.fill(
                       child: PlayerScreenshotFeedbackOverlay(
