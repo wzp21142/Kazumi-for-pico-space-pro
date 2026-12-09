@@ -1,32 +1,37 @@
 # Kazumi for PICO Space Pro
 
-为 PICO Space Pro（PICO OS 6）设备适配的 [Kazumi](https://github.com/Predidit/Kazumi) 分支。
+为 PICO Space Pro（PICO OS 6）设备适配的 [Kazumi](https://github.com/Predidit/Kazumi) 分支。在上游的基础上新增了：
 
-番剧采集、规则、播放、弹幕、追番等功能全部来自上游，使用说明请看 [上游的 README](https://github.com/Predidit/Kazumi#readme) 和
-[文档](https://kazumi.app/)；这里只写本分支多出来的东西。
+- **空间窗口**：以 PICO OS 6 的空间窗口运行，初始 1280×720dp，可以缩放。应用标识独立，可与官方版并存。
+- **适配注视加捏合的界面**：整个界面放大到 1.2 倍，按钮达到 PICO 设计规范要求的大小；所有可操作的控件都有眼动追踪高亮，包括对话框和弹出菜单。
+- **重新设计的播放界面**：控件分布在几块半透明的底板上，进度条注视后捏住拖动，已开启的功能以主题色显示。
+- **2D 转 3D（实验性）**：播放时把普通影片实时转换成立体画面，依赖头显上的 PICO 视频播放器。
+- **超分辨率开关**：播放界面只保留一个开关，档位和着色器在设置中选择，默认使用计算着色器。
 
-> **开发中。** 目前基于 Kazumi 2.4.9，还没有发布过安装包。
+<table>
+  <tr>
+    <td><img alt="主界面" src="static/screenshot/pico_home.jpg"></td>
+    <td><img alt="播放界面" src="static/screenshot/pico_player.jpg"></td>
+    <td><img alt="2D 转 3D" src="static/screenshot/pico_3d.jpg"></td>
+  </tr>
+  <tr>
+    <td align="center">主界面</td>
+    <td align="center">播放界面</td>
+    <td align="center">2D 转 3D（截图为单眼画面）</td>
+  </tr>
+</table>
 
-## 进度
+番剧采集、规则、播放、弹幕、追番等功能全部来自上游，使用说明请参阅 [上游的 README](https://github.com/Predidit/Kazumi#readme) 和
+[文档](https://kazumi.app/)。本分支相对上游的全部改动见 [变更说明](CHANGES.md)。
 
-| 功能 | 状态 |
-| --- | --- |
-| 独立的应用标识，可与官方版并存 | 已完成 |
-| 空间窗口（1280×720dp，可缩放） | 已完成 |
-| 整个界面放大到 1.2 倍，按钮达到 PICO 设计规范要求的大小 | 已完成 |
-| 控件的眼动追踪高亮，包括弹出菜单 | 已完成 |
-| 为注视加捏合重新设计的播放界面 | 已完成 |
-| 2D 转 3D（实验性，依赖头显上的 PICO 视频播放器） | 已完成 |
-| 超分辨率在播放界面只是一个开关，档位和着色器在设置里选，默认用计算着色器 | 已完成 |
-
-“已完成”指功能已实现，并在头显上用应用内的调试命令检查过。相对上游的全部改动见 [变更说明](CHANGES.md)。
+> 目前基于 Kazumi 2.4.9，尚未发布安装包。
 
 ## 2D 转 3D（实验性）
 
-播放界面右上角的“3D”开关。打开后换集、换片都保持打开，直到手动关掉。头显上没有安装 PICO 视频播放器时，不显示这个开关。
+播放界面右上角的“3D”开关。打开后换集、换片都保持开启，直到手动关闭。头显上没有安装 PICO 视频播放器时，不显示这个开关。
 
-- 转换用的是 PICO 视频播放器里的引擎。它不是公开的接口，系统或播放器更新后可能失效；出问题时会提示一句并回到 2D。
-- 转换比较吃性能。倍速高于 1 时，每秒转换的帧数和 1 倍速时一样多；和超分辨率同时打开时负担更重，画面可能不流畅。
+- 转换使用的是 PICO 视频播放器内置的引擎。它不是公开接口，系统或播放器更新后可能失效；出现问题时会给出提示并回到 2D。
+- 转换的性能开销较大。倍速高于 1 时，每秒转换的帧数与 1 倍速时相同；与超分辨率同时开启时负担更重，画面可能不流畅。
 
 ## 从源码构建
 
@@ -37,13 +42,13 @@ flutter pub get
 flutter build apk --release --split-per-abi --target-platform android-arm64
 ```
 
-发布用的包请始终用上面这条命令构建：版本号和 `--split-per-abi` 有关，换一种构建方式得到的包装不到旧版本上。
+发布用的安装包请始终用上面这条命令构建：版本号与 `--split-per-abi` 有关，换一种构建方式得到的安装包无法覆盖安装旧版本。
 
 调试构建（`--debug`、`--profile`）的应用 ID 多一个 `.dev` 后缀，可以和正式构建装在同一台设备上。
 
 ## 与上游同步
 
-`lib/pico/` 和 Android 侧的 `pico` 包是本分支自己的代码，其余文件尽量不动，方便合并上游的新版本：
+`lib/pico/` 和 Android 侧的 `pico` 包是本分支新增的代码，其余文件尽量保持不变，便于合并上游的新版本：
 
 ```bash
 git remote add upstream https://github.com/Predidit/Kazumi.git
