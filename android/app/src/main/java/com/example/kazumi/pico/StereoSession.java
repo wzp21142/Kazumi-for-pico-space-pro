@@ -76,12 +76,11 @@ final class StereoSession {
     private static final int MAX_FRAMES_IN_FLIGHT = 6;
 
     /**
-     * How long the converter may go without finishing a frame while frames keep coming to it.
-     * After that it has stopped, whatever it says, and the film is better off in 2D than behind
-     * a picture that stands still. Frames further apart than {@link #ARRIVAL_GAP_NS} are not
-     * "coming": the film is paused or waiting for more of itself.
+     * How many seconds' worth of frames the converter may let go by without finishing one. After
+     * that it has stopped, whatever it says, and the film is better off in 2D than behind a
+     * picture that stands still.
      */
-    private static final long STALL_NS = 5_000_000_000L, ARRIVAL_GAP_NS = 1_000_000_000L;
+    private static final int STALL_SECONDS = 5;
     private static final Handler worker;
     private static final ArrayList<StereoSession> abandoned = new ArrayList<>();
 
@@ -110,9 +109,8 @@ final class StereoSession {
     private ImageReader frames;
     private long window;
     private long nextFrameTime;
-    // Worker thread: when a frame last came, and since when frames have come without one finished.
-    private long lastArrival, starvedSince;
-    private int seenCompleted = -1;
+    // Worker thread: how many frames have come since the converter last finished one.
+    private int unanswered, seenCompleted = -1;
     // Counted on the worker thread and read on the UI thread, for the log and the debug command.
     private volatile int submitted, early, dropped;
 
@@ -245,7 +243,7 @@ final class StereoSession {
             if (image == null) return;
             float rate = this.rate;
             long now = SystemClock.elapsedRealtimeNanos(), period = Math.round(1_000_000_000d / rate);
-            if (starved(now)) {
+            if (starved()) {
                 image.close();
                 fail(new IllegalStateException("the converter has stopped finishing frames"));
                 return;
@@ -282,18 +280,22 @@ final class StereoSession {
     }
 
     /**
-     * Whether frames have been coming for {@link #STALL_NS} without the converter finishing one:
-     * because it no longer answers and holds all it may hold, or takes none, or for a reason
-     * nobody has seen yet. Worker thread, once for every frame that comes.
+     * Whether the converter has stopped: {@link #STALL_SECONDS} worth of frames have come since
+     * it last finished one, because it no longer answers and holds all it may hold, or takes
+     * none, or for a reason nobody has seen yet. Worker thread, once for every frame that comes.
+     *
+     * Counted in frames, not in time. A film that waits for more of itself brings its frames in
+     * bursts, and a clock that started over with every gap between them took half a minute to
+     * run out when that was tried. A film that is paused brings no frames and is not counted.
      */
-    private boolean starved(long now) {
+    private boolean starved() {
         int done = completed;
-        if (done != seenCompleted || now - lastArrival > ARRIVAL_GAP_NS) {
+        // Until its first frame is done the converter has FIRST_FRAME_TIMEOUT_MS, counted elsewhere.
+        if (!firstFrame.get() || done != seenCompleted) {
             seenCompleted = done;
-            starvedSince = now;
+            unanswered = 0;
         }
-        lastArrival = now;
-        return now - starvedSince > STALL_NS;
+        return ++unanswered > STALL_SECONDS * rate;
     }
 
     private static String describe(Image image, float rate) throws Exception {
