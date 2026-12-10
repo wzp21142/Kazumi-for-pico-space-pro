@@ -43,7 +43,8 @@ import 'package:media_kit/media_kit.dart';
 ///     mpv NAME...            properties of the player whose film is on screen, by mpv's names
 ///                            for them; NAME=VALUE sets one
 ///     settings TEXT          the app's settings whose names contain TEXT: what is stored for
-///                            each, and what it is without that or after a reset
+///                            each, and what it is without that or after a reset; of a password
+///                            or an access token, only whether one is stored
 ///
 /// Places are in the view's physical pixels. Taps are made inside the app, so they cannot land in
 /// another app's window the way `adb shell input tap` can.
@@ -137,12 +138,23 @@ abstract final class DebugCommands {
           for (final key in SettingsKeys.all)
             if (key.name.toLowerCase().contains(wanted))
               // Read as "any value": nothing stored comes back as null, not as the default.
-              '${key.name} (${key.group.name}): stored ${GStorage.getSetting<Object?>(key)}, '
+              '${key.name} (${key.group.name}): stored ${describeStored(key, GStorage.getSetting<Object?>(key))}, '
                   'default ${key.resolveDefault(const SettingContext())}',
         ].join('\n');
       default:
         return 'unknown method "$method"';
     }
+  }
+
+  /// The settings that hold a password or an access token, told by the names they are stored
+  /// under: "webDavPasswd" and "bangumiAccessToken" as of upstream 2.4.9.
+  static final _secret = RegExp('pass|token|secret|cookie|credential', caseSensitive: false);
+
+  /// What the `settings` command says is stored under [key]. Of a password or an access token
+  /// it says only whether there is one: what these commands answer is pasted into bug reports.
+  static String describeStored(SettingKey<Object?> key, Object? value) {
+    if (!_secret.hasMatch(key.name)) return '$value';
+    return value == null || '$value'.isEmpty ? '(not set)' : '(set, not shown)';
   }
 
   static final _tunable = <String, ({double Function() read, void Function(double) write})>{
