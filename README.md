@@ -30,7 +30,7 @@
 番剧采集、规则、播放、弹幕、追番等功能全部来自上游，使用说明请参阅 [上游的 README](https://github.com/Predidit/Kazumi#readme) 和
 [文档](https://kazumi.app/)。本分支相对上游的全部改动见 [变更说明](CHANGES.md)。
 
-> 目前基于 Kazumi 2.4.9，尚未发布安装包。
+> 目前基于 Kazumi 2.4.9。安装包可在 [Releases](https://github.com/wzp21142/Kazumi-for-pico-space-pro/releases) 页面下载。
 
 ## 2D 转 3D（实验性）
 
