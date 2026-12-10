@@ -82,6 +82,7 @@ final class StereoSession {
      */
     private static final int STALL_SECONDS = 5;
     private static final Handler worker;
+    /** Sessions that still hold what their player may be drawing to. Worker thread only. */
     private static final ArrayList<StereoSession> abandoned = new ArrayList<>();
 
     static {
@@ -378,14 +379,20 @@ final class StereoSession {
         end(false, null);
     }
 
-    /** Frees what abandoned sessions kept. To be called once no player draws for any of them. */
+    /**
+     * Frees what abandoned sessions kept. To be called once no player draws for any of them.
+     *
+     * Done on the worker thread, where a session puts itself on the list once its converter has
+     * stopped. Whatever was abandoned before this was called is therefore on the list by the
+     * time it is looked at, however long that converter took.
+     */
     static void freeAbandoned() {
-        ArrayList<StereoSession> sessions;
-        synchronized (abandoned) {
-            sessions = new ArrayList<>(abandoned);
+        worker.post(() -> {
+            if (abandoned.isEmpty()) return;
+            for (StereoSession session : abandoned) session.freeWindow();
+            Log.i(TAG, "3D: freed what abandoned sessions had kept (" + abandoned.size() + ")");
             abandoned.clear();
-        }
-        for (StereoSession session : sessions) worker.post(session::freeWindow);
+        });
     }
 
     private void end(boolean playerLetGo, Runnable done) {
@@ -408,9 +415,7 @@ final class StereoSession {
                         Image image = reader.acquireLatestImage();
                         if (image != null) image.close();
                     }, worker);
-                    synchronized (abandoned) {
-                        abandoned.add(this);
-                    }
+                    abandoned.add(this);
                 }
                 Log.i(TAG, "3D: stopped after " + submitted + " frames (" + early + " ahead of pace, " + dropped
                     + " dropped while the converter was busy)");
