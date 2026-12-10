@@ -6,6 +6,7 @@ import 'package:kazumi/bean/widget/state_presentation.dart';
 import 'package:kazumi/bean/widget/tonal_card.dart';
 import 'package:kazumi/services/update/auto_updater.dart';
 import 'package:kazumi/services/update/update_download_source.dart';
+import 'package:kazumi/services/update/update_downloader.dart';
 import 'package:kazumi/utils/date_time.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -33,9 +34,27 @@ class UpdateAvailableDialog extends StatefulWidget {
 
 class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
   final _notesController = ScrollController();
-  var _source = UpdateDownloadSource.github;
+  var _preferredSource = UpdateDownloadSource.mirror;
   late var _type = widget.updateInfo.recommendedInstallationType;
   var _disableAutoUpdate = false;
+
+  /// Where the package of the chosen type can be downloaded from. A release that is read
+  /// straight from GitHub names no mirror.
+  List<UpdateDownloadSource> get _sources {
+    final asset = getUpdateAssetForType(widget.updateInfo.assets, _type);
+    return [
+      for (final source in UpdateDownloadSource.values)
+        if (getUpdateDownloadUrlFromAsset(asset, source).isNotEmpty) source,
+    ];
+  }
+
+  /// Where it will be downloaded from: the preferred source, if it can be had from there.
+  UpdateDownloadSource get _source {
+    final sources = _sources;
+    return sources.isEmpty || sources.contains(_preferredSource)
+        ? _preferredSource
+        : sources.first;
+  }
 
   @override
   void dispose() {
@@ -48,6 +67,7 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final downloadInApp = _type.downloadsInApp;
+    final downloadOptions = downloadInApp ? _buildDownloadOptions() : null;
 
     return AlertDialog(
       constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
@@ -67,9 +87,9 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildReleaseNotes(context),
-            if (downloadInApp) ...[
+            if (downloadOptions != null) ...[
               const SizedBox(height: 20),
-              _buildDownloadOptions(),
+              downloadOptions,
             ],
             if (widget.onDisableAutoUpdateChanged != null) ...[
               const SizedBox(height: 8),
@@ -219,30 +239,30 @@ class _UpdateAvailableDialogState extends State<UpdateAvailableDialog> {
     );
   }
 
-  Widget _buildDownloadOptions() {
+  /// The choices to make before downloading, or null where there is none to make: a package
+  /// that comes in one kind and from one place.
+  Widget? _buildDownloadOptions() {
     final types = widget.updateInfo.availableInstallationTypes;
-    return SettingsSection(
-      margin: EdgeInsets.zero,
-      tiles: [
+    final sources = _sources;
+    final tiles = <Widget>[
+      if (sources.length > 1)
         SettingsDropdownTile<UpdateDownloadSource>(
           leading: Icons.cloud_download_rounded,
           title: const Text('下载源'),
           value: _source,
-          options: {
-            for (final source in UpdateDownloadSource.values)
-              source: source.label,
-          },
-          onChanged: (source) => setState(() => _source = source),
+          options: {for (final source in sources) source: source.label},
+          onChanged: (source) => setState(() => _preferredSource = source),
         ),
-        if (types.length > 1)
-          SettingsDropdownTile<InstallationType>(
-            leading: Icons.inventory_2_rounded,
-            title: const Text('安装类型'),
-            value: _type,
-            options: {for (final type in types) type: type.label},
-            onChanged: (type) => setState(() => _type = type),
-          ),
-      ],
-    );
+      if (types.length > 1)
+        SettingsDropdownTile<InstallationType>(
+          leading: Icons.inventory_2_rounded,
+          title: const Text('安装类型'),
+          value: _type,
+          options: {for (final type in types) type: type.label},
+          onChanged: (type) => setState(() => _type = type),
+        ),
+    ];
+    if (tiles.isEmpty) return null;
+    return SettingsSection(margin: EdgeInsets.zero, tiles: tiles);
   }
 }
