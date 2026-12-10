@@ -1,4 +1,10 @@
-# Kazumi for PICO Space Pro
+<div align=center>
+
+<h1>Kazumi for PICO Space Pro</h1>
+
+<img src="assets/images/logo/logo_rounded.png" width=200></img>
+
+</div>
 
 为 PICO Space Pro（PICO OS 6）设备适配的 [Kazumi](https://github.com/Predidit/Kazumi) 分支。在上游的基础上新增了：
 
